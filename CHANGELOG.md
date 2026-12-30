@@ -58,6 +58,10 @@ what each version number covers.
 
 ### Added — Phase 2: databases and outgoing HTTP
 
+- **PyMongo.** Pass `WevnaCommandListener()` to `MongoClient` or
+  `AsyncMongoClient` to see each command's operation, collection, duration and
+  error name. Filters, documents and results are never recorded, and a rejected
+  write such as a duplicate key is reported as an error.
 - **SQLAlchemy** (`wevna.sqlalchemy.instrument`) — sync and async engines, ORM
   and Core alike, via SQLAlchemy's own event system rather than by wrapping
   anything. Records statement text, duration and row count; never the bound
