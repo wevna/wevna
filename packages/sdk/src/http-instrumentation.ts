@@ -100,6 +100,9 @@ export class HttpInstrumentation {
       // everything else from this same request.
       return startCorrelation(() => {
         const startedAt = performance.now();
+        // Read before the application runs: Express shortens req.url while a
+        // mounted router handles the request, and does not put it back.
+        const url = sanitizeRequestUrl(req.url ?? "");
 
         res.once("finish", () => {
           const durationMs = performance.now() - startedAt;
@@ -128,7 +131,7 @@ export class HttpInstrumentation {
               occurredAt,
               attributes: {
                 method: req.method ?? "",
-                url: sanitizeRequestUrl(req.url ?? ""),
+                url,
                 statusCode: res.statusCode,
                 durationMs,
                 ...enrichment,

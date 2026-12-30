@@ -52,6 +52,10 @@ what each version number covers.
 
 ### Fixed
 
+- **Routes in a mounted Express router were recorded without their mount point.**
+  With `app.use("/users", users)`, a request for `/users` was recorded as `/`, so
+  different routers' endpoints were mixed together in the endpoint ranking. The
+  route and the URL are now complete.
 - Inspector stat grid keeps each label next to its own value; the timeline
   axis no longer overlaps its last two tick labels on narrow tracks. ([#54](https://github.com/wevna/wevna/issues/54))
 - The "dashboard assets not found" warning is now actually printed (it was
