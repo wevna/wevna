@@ -9,7 +9,12 @@ export interface ReplayControlsProps {
   state: PlaybackState;
   speed: number;
   controls: ReplayControlsApi;
+  // Positions to mark on the seek slider.
+  bookmarkPositions: readonly number[];
+  onToggleBookmark: () => void;
 }
+
+const BOOKMARK_TICKS_ID = "replay-bookmark-ticks";
 
 // Only rendered while viewing a recording (see App.tsx) — live mode has
 // no fixed end to play/seek toward, so these never appear there. Renders
@@ -22,6 +27,8 @@ export function ReplayControls({
   state,
   speed,
   controls,
+  bookmarkPositions,
+  onToggleBookmark,
 }: ReplayControlsProps) {
   const atStart = position <= 0;
   const atEnd = position >= totalEvents;
@@ -51,8 +58,22 @@ export function ReplayControls({
         min={0}
         max={totalEvents}
         value={position}
+        list={BOOKMARK_TICKS_ID}
         onChange={(event) => controls.seek(Number(event.target.value))}
       />
+      <datalist id={BOOKMARK_TICKS_ID}>
+        {bookmarkPositions.map((bookmarked) => (
+          <option key={bookmarked} value={bookmarked} />
+        ))}
+      </datalist>
+      <button
+        type="button"
+        aria-pressed={bookmarkPositions.includes(position)}
+        onClick={onToggleBookmark}
+        disabled={totalEvents === 0}
+      >
+        Bookmark
+      </button>
       <span className="replay-controls__position">
         {position} / {totalEvents} events
       </span>

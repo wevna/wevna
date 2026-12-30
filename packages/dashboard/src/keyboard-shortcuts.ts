@@ -7,6 +7,7 @@ export type ShortcutAction =
   | "focus-search"
   | "toggle-theme"
   | "toggle-pause"
+  | "toggle-bookmark"
   | "toggle-help";
 
 export interface ShortcutKeyEvent {
@@ -36,6 +37,12 @@ export const SHORTCUTS: readonly (ShortcutDescription & { key: string })[] = [
   { key: "/", keys: "/", description: "Search events", action: "focus-search" },
   { key: "t", keys: "T", description: "Toggle light / dark", action: "toggle-theme" },
   { key: "p", keys: "P", description: "Pause or resume capture", action: "toggle-pause" },
+  {
+    key: "b",
+    keys: "B",
+    description: "Bookmark this point in a recording",
+    action: "toggle-bookmark",
+  },
   { key: "?", keys: "?", description: "Show this help", action: "toggle-help" },
 ];
 

@@ -40,6 +40,10 @@ what each version number covers.
   an open overlay owns the keyboard.
 - **Endpoint ranking** — a cross-request view that ranks every endpoint in the
   session by latency and error rate, rather than showing one request at a time.
+- **Replay bookmarks** — mark a point in a recording with the Bookmark button
+  or `B`, name it, and jump back to it from the list or the command palette.
+  Marks also show on the seek slider. They are kept in the browser, per
+  recording; the recording file is not changed.
 - **Error boundary** — a plugin emitting an unexpected event shape now shows a
   message in the dashboard instead of unmounting the whole UI.
 

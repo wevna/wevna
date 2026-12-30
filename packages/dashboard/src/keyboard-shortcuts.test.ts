@@ -18,6 +18,7 @@ describe("resolveShortcut", () => {
     ["/", "focus-search"],
     ["t", "toggle-theme"],
     ["p", "toggle-pause"],
+    ["b", "toggle-bookmark"],
     ["?", "toggle-help"],
   ])("maps %s to %s", (pressed, action) => {
     expect(resolveShortcut(key(pressed), { tagName: "BODY" })).toBe(action);

@@ -20,7 +20,15 @@ describe("ReplayControls", () => {
   it("shows Play when paused, and calls controls.play when clicked", () => {
     const controls = makeControls();
     render(
-      <ReplayControls position={1} totalEvents={5} state="paused" speed={1} controls={controls} />,
+      <ReplayControls
+        bookmarkPositions={[]}
+        onToggleBookmark={vi.fn()}
+        position={1}
+        totalEvents={5}
+        state="paused"
+        speed={1}
+        controls={controls}
+      />,
     );
 
     const button = screen.getByRole("button", { name: "Play" });
@@ -32,7 +40,15 @@ describe("ReplayControls", () => {
   it("shows Pause when playing, and calls controls.pause when clicked", () => {
     const controls = makeControls();
     render(
-      <ReplayControls position={1} totalEvents={5} state="playing" speed={1} controls={controls} />,
+      <ReplayControls
+        bookmarkPositions={[]}
+        onToggleBookmark={vi.fn()}
+        position={1}
+        totalEvents={5}
+        state="playing"
+        speed={1}
+        controls={controls}
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Pause" }));
@@ -43,6 +59,8 @@ describe("ReplayControls", () => {
   it("disables Play at the end of the recording", () => {
     render(
       <ReplayControls
+        bookmarkPositions={[]}
+        onToggleBookmark={vi.fn()}
         position={5}
         totalEvents={5}
         state="paused"
@@ -57,7 +75,15 @@ describe("ReplayControls", () => {
   it("Restart calls controls.restart", () => {
     const controls = makeControls();
     render(
-      <ReplayControls position={5} totalEvents={5} state="paused" speed={1} controls={controls} />,
+      <ReplayControls
+        bookmarkPositions={[]}
+        onToggleBookmark={vi.fn()}
+        position={5}
+        totalEvents={5}
+        state="paused"
+        speed={1}
+        controls={controls}
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Restart" }));
@@ -68,6 +94,8 @@ describe("ReplayControls", () => {
   it("Step Back is disabled at position 0, Step Forward disabled at the end", () => {
     const { rerender } = render(
       <ReplayControls
+        bookmarkPositions={[]}
+        onToggleBookmark={vi.fn()}
         position={0}
         totalEvents={5}
         state="paused"
@@ -80,6 +108,8 @@ describe("ReplayControls", () => {
 
     rerender(
       <ReplayControls
+        bookmarkPositions={[]}
+        onToggleBookmark={vi.fn()}
         position={5}
         totalEvents={5}
         state="paused"
@@ -93,7 +123,15 @@ describe("ReplayControls", () => {
   it("Step Forward/Step Back call the matching control", () => {
     const controls = makeControls();
     render(
-      <ReplayControls position={2} totalEvents={5} state="paused" speed={1} controls={controls} />,
+      <ReplayControls
+        bookmarkPositions={[]}
+        onToggleBookmark={vi.fn()}
+        position={2}
+        totalEvents={5}
+        state="paused"
+        speed={1}
+        controls={controls}
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Step Forward" }));
@@ -106,7 +144,15 @@ describe("ReplayControls", () => {
   it("the seek slider reflects position/totalEvents and calls controls.seek on change", () => {
     const controls = makeControls();
     render(
-      <ReplayControls position={2} totalEvents={5} state="paused" speed={1} controls={controls} />,
+      <ReplayControls
+        bookmarkPositions={[]}
+        onToggleBookmark={vi.fn()}
+        position={2}
+        totalEvents={5}
+        state="paused"
+        speed={1}
+        controls={controls}
+      />,
     );
 
     const slider = screen.getByLabelText("Seek") as HTMLInputElement;
@@ -122,6 +168,8 @@ describe("ReplayControls", () => {
   it("shows the current position and total event count", () => {
     render(
       <ReplayControls
+        bookmarkPositions={[]}
+        onToggleBookmark={vi.fn()}
         position={3}
         totalEvents={10}
         state="paused"
@@ -136,7 +184,15 @@ describe("ReplayControls", () => {
   it("the speed select reflects speed and calls controls.setSpeed on change", () => {
     const controls = makeControls();
     render(
-      <ReplayControls position={2} totalEvents={5} state="paused" speed={1} controls={controls} />,
+      <ReplayControls
+        bookmarkPositions={[]}
+        onToggleBookmark={vi.fn()}
+        position={2}
+        totalEvents={5}
+        state="paused"
+        speed={1}
+        controls={controls}
+      />,
     );
 
     const select = screen.getByLabelText("Playback speed") as HTMLSelectElement;
@@ -150,6 +206,8 @@ describe("ReplayControls", () => {
   it("offers every documented speed option", () => {
     render(
       <ReplayControls
+        bookmarkPositions={[]}
+        onToggleBookmark={vi.fn()}
         position={2}
         totalEvents={5}
         state="paused"
@@ -167,6 +225,8 @@ describe("ReplayControls", () => {
     it("announces the end of the recording once playback finishes on its own", () => {
       render(
         <ReplayControls
+          bookmarkPositions={[]}
+          onToggleBookmark={vi.fn()}
           position={5}
           totalEvents={5}
           state="finished"
@@ -181,6 +241,8 @@ describe("ReplayControls", () => {
     it("stays silent when the developer merely paused on the last event", () => {
       render(
         <ReplayControls
+          bookmarkPositions={[]}
+          onToggleBookmark={vi.fn()}
           position={5}
           totalEvents={5}
           state="paused"
@@ -196,6 +258,8 @@ describe("ReplayControls", () => {
       const controls = makeControls();
       render(
         <ReplayControls
+          bookmarkPositions={[]}
+          onToggleBookmark={vi.fn()}
           position={5}
           totalEvents={5}
           state="finished"
@@ -209,5 +273,27 @@ describe("ReplayControls", () => {
       fireEvent.click(screen.getByRole("button", { name: "Restart" }));
       expect(controls.restart).toHaveBeenCalledOnce();
     });
+  });
+
+  it("marks bookmarks on the slider and shows when the current point is one", () => {
+    const onToggleBookmark = vi.fn();
+    const { container } = render(
+      <ReplayControls
+        position={3}
+        totalEvents={5}
+        state="paused"
+        speed={1}
+        controls={makeControls()}
+        bookmarkPositions={[1, 3]}
+        onToggleBookmark={onToggleBookmark}
+      />,
+    );
+
+    const ticks = [...container.querySelectorAll("datalist option")];
+    expect(ticks.map((tick) => tick.getAttribute("value"))).toEqual(["1", "3"]);
+    const button = screen.getByRole("button", { name: "Bookmark" });
+    expect(button).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(button);
+    expect(onToggleBookmark).toHaveBeenCalledOnce();
   });
 });
