@@ -153,6 +153,9 @@ can see how they overlap, not just what happened inside one.
 everything that happened inside it, where the time went, insights, and an
 execution graph.
 
+Drag the lines between the three panes to resize them. Double-click a line to go
+back to the default.
+
 ### Light or dark
 
 <img src="https://raw.githubusercontent.com/wevna/wevna/main/docs/images/dashboard-dark.png" alt="The Wevna dashboard in dark theme" width="100%">
