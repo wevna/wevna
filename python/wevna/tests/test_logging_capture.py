@@ -82,6 +82,23 @@ def test_captures_exception_details() -> None:
     assert exception["message"] == "pricing failed"
 
 
+def test_captures_a_record_logged_with_exc_info_false() -> None:
+    # logging stores the argument as given, so the record carries False rather
+    # than None. Treating it as an exception triple dropped the whole record.
+    seen: list[CapturedEvent] = []
+    logger = logging.getLogger("app.test.exc_info_false")
+    logger.setLevel(logging.INFO)
+    uninstall = install(seen.append, logger)
+    try:
+        logger.error("payment declined", exc_info=False)
+    finally:
+        uninstall()
+
+    assert len(seen) == 1
+    assert seen[0].attributes["message"] == "payment declined"
+    assert "exception" not in seen[0].attributes
+
+
 def test_never_captures_wevnas_own_logging() -> None:
     # Otherwise reporting a failed publish would publish another event, and
     # Wevna's diagnostics would appear in the user's request timeline.

@@ -81,7 +81,10 @@ def _attributes_of(record: logging.LogRecord) -> dict[str, object]:
         "logger": record.name,
     }
 
-    if record.exc_info is not None:
+    # Truthiness, not `is not None`: logger.error(..., exc_info=False) is legal
+    # and leaves False on the record. Unpacking that raised, and the whole log
+    # line was lost from the dashboard.
+    if record.exc_info:
         attributes["exception"] = _describe_exception(record.exc_info)
 
     return attributes
