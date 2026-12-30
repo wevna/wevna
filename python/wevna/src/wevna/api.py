@@ -73,6 +73,7 @@ def start(
             session_id=session.id if session is not None else "",
         )
 
+    was_running = target.is_running
     session = target.start_session()
 
     server = DashboardServer(host=host, port=port)
@@ -81,7 +82,9 @@ def start(
     unsubscribe = target.subscribe(server.broadcaster.publish)
     if not server.start():
         unsubscribe()
-        target.stop_session()
+        # Only a session this call began. A caller's own runtime may have had one.
+        if not was_running:
+            target.stop_session()
         print(
             f"Wevna did not start: could not listen on {host}:{port}. "
             "Another process is probably using that port. With several workers, "

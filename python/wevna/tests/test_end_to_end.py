@@ -172,6 +172,19 @@ def test_a_taken_port_is_reported_quickly_and_leaves_nothing_running(
     wevna.stop(runtime=runtime)
 
 
+def test_a_taken_port_does_not_end_a_session_the_caller_started() -> None:
+    runtime = Runtime()
+    session = runtime.start_session()
+    with socket.socket() as taken:
+        taken.bind(("127.0.0.1", 0))
+        taken.listen()
+
+        wevna.start(port=taken.getsockname()[1], host="127.0.0.1", runtime=runtime)
+
+    assert runtime.is_running
+    assert runtime.session == session
+
+
 def test_stop_removes_log_capture() -> None:
     runtime = Runtime()
     wevna.start(port=free_port(), runtime=runtime)
