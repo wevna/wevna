@@ -40,6 +40,9 @@ what each version number covers.
   an open overlay owns the keyboard.
 - **Endpoint ranking** — a cross-request view that ranks every endpoint in the
   session by latency and error rate, rather than showing one request at a time.
+- **Virtualized event list** — with more than 200 events, All Events renders
+  only the rows near the viewport, so a full session (10,000 events) stays
+  quick to scroll and update.
 - **Error boundary** — a plugin emitting an unexpected event shape now shows a
   message in the dashboard instead of unmounting the whole UI.
 

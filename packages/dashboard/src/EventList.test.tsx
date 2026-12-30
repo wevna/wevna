@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { CapturedEvent, Envelope } from "@wevna/protocol";
 import { describe, expect, it, vi } from "vitest";
-import { EventList } from "./EventList.tsx";
+import { EventList, VIRTUALIZE_ABOVE } from "./EventList.tsx";
 
 function makeEnvelope(
   overrides: Partial<CapturedEvent> = {},
@@ -89,6 +89,77 @@ describe("EventList", () => {
 
     expect(rows[0]?.className).not.toContain("event-row--selected");
     expect(rows[1]?.className).toContain("event-row--selected");
+  });
+
+  describe("long lists", () => {
+    const many = (count: number, from = 1) =>
+      Array.from({ length: count }, (_, index) => makeEnvelope({}, from + index));
+
+    const scroller = () => screen.getByRole("list").parentElement as HTMLElement;
+
+    it("renders every row up to the threshold", () => {
+      render(
+        <EventList events={many(VIRTUALIZE_ABOVE)} selectedId={undefined} onSelect={vi.fn()} />,
+      );
+
+      expect(screen.getAllByRole("listitem")).toHaveLength(VIRTUALIZE_ABOVE);
+    });
+
+    it("renders only the rows near the viewport above it", () => {
+      render(<EventList events={many(10_000)} selectedId={undefined} onSelect={vi.fn()} />);
+
+      expect(screen.getAllByRole("listitem").length).toBeLessThan(60);
+      expect(screen.getByText("message 1")).toBeInTheDocument();
+      expect(screen.queryByText("message 5000")).not.toBeInTheDocument();
+    });
+
+    it("shows and selects the rows that are scrolled to", () => {
+      const onSelect = vi.fn();
+      render(<EventList events={many(10_000)} selectedId={undefined} onSelect={onSelect} />);
+
+      fireEvent.scroll(scroller(), { target: { scrollTop: 30 * 4999 } });
+      fireEvent.click(screen.getByText("message 5000"));
+
+      expect(onSelect).toHaveBeenCalledExactlyOnceWith("event-5000");
+      expect(screen.queryByText("message 1")).not.toBeInTheDocument();
+    });
+
+    it("tells assistive technology a row's place in the whole list", () => {
+      render(<EventList events={many(10_000)} selectedId={undefined} onSelect={vi.fn()} />);
+
+      const first = screen.getAllByRole("listitem")[0];
+      expect(first).toHaveAttribute("aria-posinset", "1");
+      expect(first).toHaveAttribute("aria-setsize", "10000");
+    });
+
+    it("keeps the scroll position when the list grows past the threshold", () => {
+      const { rerender } = render(
+        <EventList events={many(VIRTUALIZE_ABOVE)} selectedId={undefined} onSelect={vi.fn()} />,
+      );
+      const list = scroller();
+      fireEvent.scroll(list, { target: { scrollTop: 30 * 100 } });
+
+      rerender(
+        <EventList events={many(VIRTUALIZE_ABOVE + 1)} selectedId={undefined} onSelect={vi.fn()} />,
+      );
+
+      expect(scroller()).toBe(list);
+      expect(screen.getByText("message 101")).toBeInTheDocument();
+      expect(screen.queryByText("message 1")).not.toBeInTheDocument();
+    });
+
+    it("holds the reader's place when old events are evicted", () => {
+      const { rerender } = render(
+        <EventList events={many(1000)} selectedId={undefined} onSelect={vi.fn()} />,
+      );
+      const list = scroller();
+      fireEvent.scroll(list, { target: { scrollTop: 30 * 500 } });
+
+      rerender(<EventList events={many(1000, 4)} selectedId={undefined} onSelect={vi.fn()} />);
+
+      expect(list.scrollTop).toBe(30 * 497);
+      expect(screen.getByText("message 501")).toBeInTheDocument();
+    });
   });
 
   describe("exception rows", () => {

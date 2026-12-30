@@ -643,12 +643,16 @@
 }
 
 .event-list {
+  max-height: 20rem;
+  overflow-y: auto;
+  overflow-anchor: none;
+  border: 1px solid var(--color-divider);
+}
+
+.event-list ul {
   list-style: none;
   margin: 0;
   padding: 0;
-  max-height: 20rem;
-  overflow-y: auto;
-  border: 1px solid var(--color-divider);
 }
 
 .event-row {
@@ -659,6 +663,14 @@
 
 .event-row:last-child {
   border-bottom: none;
+}
+
+/* Rows mount as they scroll into view here, so an entry animation would
+   replay on every scroll. */
+.event-list--virtual .event-row {
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--color-divider);
+  animation: none;
 }
 
 .event-row--selected {
