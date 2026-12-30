@@ -11,7 +11,7 @@ const STORAGE_KEY = "wevna:panes";
 
 export interface UsePaneWidthsResult {
   weights: PaneWeights;
-  move: (divider: DividerIndex, leftWidth: number, sharedWidth: number) => void;
+  move: (widths: PaneWeights, divider: DividerIndex, leftWidth: number) => void;
   reset: () => void;
 }
 
@@ -23,14 +23,12 @@ export function usePaneWidths(): UsePaneWidthsResult {
     () => parsePaneWeights(localStorage.getItem(STORAGE_KEY)) ?? DEFAULT_PANE_WEIGHTS,
   );
 
-  const move = useCallback((divider: DividerIndex, leftWidth: number, sharedWidth: number) => {
-    setWeights((current) => {
-      const next = moveDivider(current, divider, leftWidth, sharedWidth);
-      if (next !== current) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      }
-      return next;
-    });
+  const move = useCallback((widths: PaneWeights, divider: DividerIndex, leftWidth: number) => {
+    const next = moveDivider(widths, divider, leftWidth);
+    if (next !== widths) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      setWeights(next);
+    }
   }, []);
 
   const reset = useCallback(() => {

@@ -1,31 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PANE_WEIGHTS, moveDivider, parsePaneWeights } from "./pane-widths.ts";
+import { moveDivider, parsePaneWeights } from "./pane-widths.ts";
 
 describe("moveDivider", () => {
   it("moves width between the two panes beside the divider only", () => {
-    const [requests, timeline, inspector] = moveDivider([1, 1, 1], 0, 600, 1000);
-
-    expect(requests).toBeCloseTo(1.2);
-    expect(timeline).toBeCloseTo(0.8);
-    expect(inspector).toBe(1);
-  });
-
-  it("moves the second divider without touching the first pane", () => {
-    const [requests, timeline, inspector] = moveDivider([1, 1, 1], 1, 400, 1000);
-
-    expect(requests).toBe(1);
-    expect(timeline).toBeCloseTo(0.8);
-    expect(inspector).toBeCloseTo(1.2);
+    expect(moveDivider([400, 480, 560], 0, 500)).toEqual([500, 380, 560]);
+    expect(moveDivider([400, 480, 560], 1, 580)).toEqual([400, 580, 460]);
   });
 
   it("stops at each pane's minimum width", () => {
-    expect(moveDivider([1, 1, 1], 0, 0, 1000)[0]).toBeCloseTo(2 * 0.26);
-    expect(moveDivider([1, 1, 1], 0, 5000, 1000)[1]).toBeCloseTo(2 * 0.3);
+    expect(moveDivider([400, 480, 560], 0, 0)).toEqual([260, 620, 560]);
+    expect(moveDivider([400, 480, 560], 0, 5000)).toEqual([580, 300, 560]);
   });
 
   it("changes nothing when both panes are already at their minimum", () => {
-    expect(moveDivider(DEFAULT_PANE_WEIGHTS, 0, 400, 560)).toBe(DEFAULT_PANE_WEIGHTS);
-    expect(moveDivider(DEFAULT_PANE_WEIGHTS, 0, 0, 0)).toBe(DEFAULT_PANE_WEIGHTS);
+    const narrow = [260, 300, 340] as const;
+
+    expect(moveDivider(narrow, 0, 400)).toBe(narrow);
   });
 });
 

@@ -7,19 +7,17 @@ export interface PaneDividerProps {
   divider: DividerIndex;
   label: string;
   weights: PaneWeights;
-  onMove: (divider: DividerIndex, leftWidth: number, sharedWidth: number) => void;
+  onMove: (widths: PaneWeights, divider: DividerIndex, leftWidth: number) => void;
   onReset: () => void;
 }
 
-// The panes on either side, measured when needed: their real widths depend on
-// the window and on the grid's minimums, not only on the weights.
-function measure(separator: HTMLElement): { start: number; left: number; shared: number } {
-  const left = separator.previousElementSibling?.getBoundingClientRect();
-  const right = separator.nextElementSibling?.getBoundingClientRect();
-  if (!left || !right) {
-    return { start: 0, left: 0, shared: 0 };
-  }
-  return { start: left.left, left: left.width, shared: left.width + right.width };
+// The three panes, measured when needed: their real widths depend on the window
+// and on the grid's minimums, not only on the weights.
+function measurePanes(separator: HTMLElement): PaneWeights {
+  const [requests, timeline, inspector] = [...(separator.parentElement?.children ?? [])]
+    .filter((element) => element.getAttribute("role") !== "separator")
+    .map((element) => element.getBoundingClientRect().width);
+  return [requests ?? 0, timeline ?? 0, inspector ?? 0];
 }
 
 // Sits on the line between two panes. Drag it, use the arrow keys while it has
@@ -32,21 +30,22 @@ export function PaneDivider({ divider, label, weights, onMove, onReset }: PaneDi
     if (!event.currentTarget.hasPointerCapture(event.pointerId)) {
       return;
     }
-    const { start, shared } = measure(event.currentTarget);
-    onMove(divider, event.clientX - start, shared);
+    const start = event.currentTarget.previousElementSibling?.getBoundingClientRect().left ?? 0;
+    onMove(measurePanes(event.currentTarget), divider, event.clientX - start);
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
+    // Alt or Cmd with an arrow goes back a page, and stays the browser's.
+    if (event.altKey || event.ctrlKey || event.metaKey) {
+      return;
+    }
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {
       return;
     }
     event.preventDefault();
-    const { left, shared } = measure(event.currentTarget);
-    onMove(
-      divider,
-      left + (event.key === "ArrowRight" ? KEYBOARD_STEP_PX : -KEYBOARD_STEP_PX),
-      shared,
-    );
+    const widths = measurePanes(event.currentTarget);
+    const step = event.key === "ArrowRight" ? KEYBOARD_STEP_PX : -KEYBOARD_STEP_PX;
+    onMove(widths, divider, widths[divider] + step);
   }
 
   return (

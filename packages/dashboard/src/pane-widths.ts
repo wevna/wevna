@@ -12,31 +12,29 @@ export const MIN_PANE_WIDTHS: readonly [number, number, number] = [260, 300, 340
 // The divider between pane 0 and 1, or between 1 and 2.
 export type DividerIndex = 0 | 1;
 
-// Moves one divider. Only the two panes beside it change; the third keeps its
-// share, which is what makes a drag feel like it moves an edge rather than the
-// whole layout.
+// Moves one divider, given the width of every pane as it is on screen, and
+// returns new widths to use as weights. Only the two panes beside it change.
+//
+// Starts from real widths and not from the previous weights because the two
+// disagree once a pane is held at its minimum: moving a divider by the weights
+// would then shift the pane on the far side as well.
 export function moveDivider(
-  weights: PaneWeights,
+  widths: PaneWeights,
   divider: DividerIndex,
-  // The width wanted for the pane on the left, and the width both panes share.
+  // The width wanted for the pane on the divider's left.
   leftWidth: number,
-  sharedWidth: number,
 ): PaneWeights {
+  const [requests, timeline, inspector] = widths;
+  const shared = divider === 0 ? requests + timeline : timeline + inspector;
   const minLeft = MIN_PANE_WIDTHS[divider];
-  const maxLeft = sharedWidth - MIN_PANE_WIDTHS[divider === 0 ? 1 : 2];
+  const maxLeft = shared - MIN_PANE_WIDTHS[divider === 0 ? 1 : 2];
   // Both panes already at their minimum: there is nowhere to move to.
   if (!(maxLeft > minLeft)) {
-    return weights;
+    return widths;
   }
 
-  const left = Math.min(maxLeft, Math.max(minLeft, leftWidth)) / sharedWidth;
-  const [requests, timeline, inspector] = weights;
-  if (divider === 0) {
-    const shared = requests + timeline;
-    return [shared * left, shared * (1 - left), inspector];
-  }
-  const shared = timeline + inspector;
-  return [requests, shared * left, shared * (1 - left)];
+  const left = Math.min(maxLeft, Math.max(minLeft, leftWidth));
+  return divider === 0 ? [left, shared - left, inspector] : [requests, left, shared - left];
 }
 
 // Anything can be in localStorage, including what an older version put there.

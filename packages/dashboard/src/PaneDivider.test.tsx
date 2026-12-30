@@ -10,6 +10,7 @@ function Harness() {
       <div data-width="400" />
       <PaneDivider divider={0} label="Resize" weights={weights} onMove={move} onReset={reset} />
       <div data-width="600" />
+      <div data-width="700" />
       <output>{weights.map((weight) => weight.toFixed(2)).join(" ")}</output>
     </div>
   );
@@ -39,12 +40,11 @@ describe("PaneDivider", () => {
 
     const after = screen.getByRole("status").textContent;
     expect(after).not.toBe(before);
-    // 424 of 1000 px, out of the 2.2 the two panes share.
-    expect(after).toBe("0.93 1.27 1.40");
+    expect(after).toBe("424.00 576.00 700.00");
 
     unmount();
     render(<Harness />);
-    expect(screen.getByRole("status")).toHaveTextContent("0.93 1.27 1.40");
+    expect(screen.getByRole("status")).toHaveTextContent("424.00 576.00 700.00");
   });
 
   it("goes back to the default layout on double-click, and forgets the old one", () => {
@@ -61,6 +61,9 @@ describe("PaneDivider", () => {
     render(<Harness />);
 
     fireEvent.keyDown(screen.getByRole("separator"), { key: "j" });
+    // Back, in a browser on Windows or Linux and on macOS.
+    fireEvent.keyDown(screen.getByRole("separator"), { key: "ArrowLeft", altKey: true });
+    fireEvent.keyDown(screen.getByRole("separator"), { key: "ArrowLeft", metaKey: true });
 
     expect(screen.getByRole("status")).toHaveTextContent("1.00 1.20 1.40");
   });
