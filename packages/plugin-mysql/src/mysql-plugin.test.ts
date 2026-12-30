@@ -119,6 +119,63 @@ describe("createMysqlPlugin", () => {
     expect(context.published).toHaveLength(1);
   });
 
+  it("captures queries on a connection taken from an instrumented pool", async () => {
+    const { plugin, context, queryable } = setup(async () => [[], []]);
+    // As mysql2 does it: a new wrapper object from every call.
+    const connections: MysqlQueryable[] = [];
+    const pool: MysqlQueryable = {
+      ...queryable,
+      getConnection: vi.fn(async () => {
+        const connection = { query: vi.fn(async () => [[{ id: 1 }], []]) };
+        connections.push(connection);
+        return connection;
+      }),
+    };
+    await plugin.setup(context);
+    plugin.instrument(pool);
+
+    for (const statement of ["begin", "commit"]) {
+      const connection = (await pool.getConnection?.()) as MysqlQueryable;
+      expect(connection).toBe(connections.at(-1));
+      await connection.query(statement);
+    }
+
+    expect(context.published.map((event) => event.attributes.query)).toEqual(["begin", "commit"]);
+  });
+
+  it("captures a query once when the pool hands out the same connection again", async () => {
+    const { plugin, context, queryable } = setup(async () => [[], []]);
+    const connection: MysqlQueryable = { query: vi.fn(async () => [[], []]) };
+    const pool: MysqlQueryable = { ...queryable, getConnection: async () => connection };
+    await plugin.setup(context);
+    plugin.instrument(pool);
+
+    await pool.getConnection?.();
+    await pool.getConnection?.();
+    await connection.query("select 1");
+
+    expect(context.published).toHaveLength(1);
+  });
+
+  it("leaves a failed or callback-style getConnection() alone", async () => {
+    const { plugin, context, queryable } = setup(async () => [[], []]);
+    const failure = new Error("pool is closed");
+    const failing: MysqlQueryable = {
+      ...queryable,
+      getConnection: async () => {
+        throw failure;
+      },
+    };
+    const callbackStyle: MysqlQueryable = { ...queryable, getConnection: () => undefined };
+    await plugin.setup(context);
+    plugin.instrument(failing);
+    plugin.instrument(callbackStyle);
+
+    await expect(failing.getConnection?.()).rejects.toBe(failure);
+    expect(callbackStyle.getConnection?.(() => {})).toBeUndefined();
+    expect(context.published).toEqual([]);
+  });
+
   it("still runs the query when Wevna has not started, and goes quiet after teardown", async () => {
     const { plugin, context, queryable } = setup(async () => [[], []]);
     plugin.instrument(queryable);
