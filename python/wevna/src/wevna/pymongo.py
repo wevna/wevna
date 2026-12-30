@@ -11,6 +11,7 @@ this integration is a listener to pass in rather than an ``instrument()`` call.
 from __future__ import annotations
 
 import logging
+import threading
 from collections.abc import Iterable, Mapping
 from typing import Any
 
@@ -38,6 +39,9 @@ _IGNORED_COMMANDS = frozenset(
     }
 )
 
+_MAX_RUNNING = 10_000
+_UNKNOWN: Any = object()
+
 # The server names a failed command's error but only numbers a failed write's.
 _WRITE_ERROR_NAMES = {121: "DocumentValidationFailure", 11000: "DuplicateKey"}
 
@@ -64,13 +68,22 @@ class WevnaCommandListener(monitoring.CommandListener):
         # The collection is only named when a command starts, and the outcome is
         # only known when it ends. Request ids are only unique within a client,
         # so the connection is part of the key.
+        #
+        # A cancelled async command never ends: PyMongo reports neither outcome
+        # for it. Those entries are dropped oldest first once there are far more
+        # than could really be running, and such a command publishes no event.
         self._targets: dict[tuple[Any, int], str | None] = {}
+        self._lock = threading.Lock()
 
     def started(self, event: monitoring.CommandStartedEvent) -> None:
         if event.command_name in self._ignored:
             return
         try:
-            self._targets[_key(event)] = _target_of(event.command_name, event.command)
+            target = _target_of(event.command_name, event.command)
+            with self._lock:
+                self._targets[_key(event)] = target
+                while len(self._targets) > _MAX_RUNNING:
+                    del self._targets[next(iter(self._targets))]
         except Exception:
             _log.exception("failed to read a MongoDB command")
 
@@ -86,10 +99,10 @@ class WevnaCommandListener(monitoring.CommandListener):
         error: str | None,
     ) -> None:
         try:
-            key = _key(event)
-            if key not in self._targets:
+            with self._lock:
+                target = self._targets.pop(_key(event), _UNKNOWN)
+            if target is _UNKNOWN:
                 return
-            target = self._targets.pop(key)
             attributes: dict[str, Any] = {
                 "operation": event.command_name,
                 "database": event.database_name,
@@ -152,6 +165,15 @@ def _write_failure(reply: Any) -> str | None:
     if not isinstance(reply, Mapping):
         return None
     write_errors = reply.get("writeErrors")
+    # MongoClient.bulk_write counts its errors and lists each write's outcome in
+    # a cursor instead.
+    if reply.get("nErrors"):
+        cursor = reply.get("cursor")
+        batch = cursor.get("firstBatch") if isinstance(cursor, Mapping) else None
+        outcomes = batch if isinstance(batch, list) else []
+        write_errors = [
+            item for item in outcomes if isinstance(item, Mapping) and not item.get("ok")
+        ] or [None]
     if isinstance(write_errors, list) and write_errors:
         first = write_errors[0]
         code = first.get("code") if isinstance(first, Mapping) else None

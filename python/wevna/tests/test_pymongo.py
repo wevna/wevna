@@ -15,8 +15,8 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
-from pymongo import AsyncMongoClient, MongoClient
-from pymongo.errors import DuplicateKeyError, OperationFailure
+from pymongo import AsyncMongoClient, InsertOne, MongoClient
+from pymongo.errors import ClientBulkWriteException, DuplicateKeyError, OperationFailure
 from pymongo.monitoring import CommandFailedEvent, CommandStartedEvent, CommandSucceededEvent
 
 from wevna import correlation
@@ -147,6 +147,22 @@ class TestWhatIsRecorded:
         assert [e.payload.attributes["target"] for e in seen] == ["users", "orders"]
 
 
+class TestCancelledCommands:
+    def test_commands_that_never_finish_do_not_pile_up(
+        self, runtime: Runtime, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr("wevna.pymongo._MAX_RUNNING", 3)
+        listener = WevnaCommandListener(runtime=runtime)
+        seen = collect(runtime)
+
+        for request_id in range(10):
+            start(listener, {"find": "users"}, request_id=request_id)
+
+        assert len(listener._targets) == 3
+        succeed(listener, "find", request_id=9)
+        assert len(seen) == 1
+
+
 class TestWhatIsLeftOut:
     @pytest.mark.parametrize("name", ["hello", "ping", "endSessions"])
     def test_skips_the_drivers_own_housekeeping(self, runtime: Runtime, name: str) -> None:
@@ -190,6 +206,14 @@ class TestFailures:
         [
             ({"writeErrors": [{"code": 11000, "errmsg": "dup: s3cret"}]}, "DuplicateKey"),
             ({"writeErrors": [{"code": 2}]}, "WriteError 2"),
+            (
+                {
+                    "nErrors": 1,
+                    "cursor": {"firstBatch": [{"ok": 1.0}, {"ok": 0.0, "code": 11000}]},
+                },
+                "DuplicateKey",
+            ),
+            ({"nErrors": 1}, "WriteError"),
             ({"writeConcernError": {"codeName": "WriteConcernFailed"}}, "WriteConcernFailed"),
         ],
     )
@@ -241,6 +265,24 @@ class TestAgainstARealServer:
         assert [
             (e.payload.attributes["operation"], e.payload.attributes.get("error")) for e in inside
         ] == [("insert", None), ("insert", "DuplicateKey"), ("find", "BadValue")]
+        assert "s3cret" not in repr(seen)
+
+    def test_client_bulk_write(self, runtime: Runtime) -> None:
+        # Needs MongoDB 8.
+        seen = collect(runtime)
+        client: MongoClient[dict[str, Any]] = MongoClient(
+            URI, event_listeners=[WevnaCommandListener(runtime=runtime)]
+        )
+        if client.server_info()["versionArray"][0] < 8:
+            pytest.skip("MongoClient.bulk_write needs MongoDB 8")
+        write = InsertOne({"_id": "s3cret"}, namespace="wevna_test.bulk")
+        with pytest.raises(ClientBulkWriteException):
+            client.bulk_write([write, write])
+        client.drop_database("wevna_test")
+        client.close()
+
+        bulk = [e for e in seen if e.payload.attributes["operation"] == "bulkWrite"]
+        assert [e.payload.attributes.get("error") for e in bulk] == ["DuplicateKey"]
         assert "s3cret" not in repr(seen)
 
     async def test_async_client(self, runtime: Runtime) -> None:
