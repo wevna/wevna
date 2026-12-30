@@ -32,6 +32,7 @@ describe("sanitizeRequestUrl", () => {
   it("recognises a name that arrives percent-encoded", () => {
     expect(sanitizeRequestUrl("/x?%74oken=leaked")).not.toContain("leaked");
     expect(sanitizeRequestUrl("/x?user%5Bpassword%5D=leaked")).not.toContain("leaked");
+    expect(sanitizeRequestUrl("/x?%zz%74oken=leaked")).not.toContain("leaked");
   });
 
   it("hides a value that itself contains an equals sign", () => {

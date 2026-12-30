@@ -36,14 +36,11 @@ function isSensitive(name: string): boolean {
     .some((word) => SENSITIVE_WORDS.has(word));
 }
 
-// A name that is not valid percent-encoding (`%zz`) is judged as written
-// rather than allowed to throw: this runs inside the application's process.
+// URLSearchParams rather than decodeURIComponent, which throws on a name that is
+// not valid percent-encoding. This decodes what it can, exactly as the plugin
+// does, so `%zz%74oken` is still recognized as a token.
 function decodeName(name: string): string {
-  try {
-    return decodeURIComponent(name.replaceAll("+", " "));
-  } catch {
-    return name;
-  }
+  return new URLSearchParams(`${name}=`).keys().next().value ?? name;
 }
 
 // Works on the text instead of parsing with URL. An incoming target is usually
