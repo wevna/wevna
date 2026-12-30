@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import logging
 import socket
+import time
 from collections.abc import Iterator
 from typing import Any
 
@@ -138,6 +139,37 @@ def test_stop_then_start_again() -> None:
     again = wevna.start(port=free_port())
     assert wevna.is_running()
     assert again.session_id
+
+
+def test_a_taken_port_is_reported_quickly_and_leaves_nothing_running(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # The second worker of `gunicorn -w 2`. It used to hold up the worker for
+    # the full timeout and then print that Wevna was running.
+    runtime = Runtime()
+    handlers = list(logging.getLogger().handlers)
+    with socket.socket() as taken:
+        taken.bind(("127.0.0.1", 0))
+        taken.listen()
+        port = taken.getsockname()[1]
+
+        began = time.monotonic()
+        result = wevna.start(port=port, host="127.0.0.1", runtime=runtime)
+        elapsed = time.monotonic() - began
+
+    assert elapsed < 4  # the timeout is 5
+    assert result.url == ""
+    assert not wevna.is_running()
+    assert wevna.url() is None
+    assert not runtime.is_running
+    assert logging.getLogger().handlers == handlers
+    output = capsys.readouterr().out
+    assert "did not start" in output
+    assert "Wevna running" not in output
+
+    # The port is free now, so trying again works.
+    assert wevna.start(port=port, host="127.0.0.1", runtime=runtime).url.endswith(str(port))
+    wevna.stop(runtime=runtime)
 
 
 def test_stop_removes_log_capture() -> None:

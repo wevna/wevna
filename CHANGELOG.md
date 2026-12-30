@@ -75,6 +75,9 @@ what each version number covers.
 
 ### Fixed — Phase 2
 
+- `wevna.start()` returns at once and says so when its port is taken, as it is
+  for the second worker of `gunicorn -w 2`. It used to hold up the worker for
+  over 5 seconds and then print "Wevna running".
 - A record logged with `exc_info=False` is captured. It was dropped, with a
   traceback on stderr, because `False` was treated as an exception.
 - The analyzer counts `log.record` as log output. Python requests previously
