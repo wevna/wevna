@@ -8,6 +8,9 @@ what each version number covers.
 
 ### Security
 
+- **Redis arguments could be recorded in an error.** Redis quotes the first
+  arguments of a command it does not know in its error message, and the message
+  was recorded. That part is now removed, in the Node and the Python SDK.
 - **A web page you visit could read the dashboard's event stream.** Browsers
   do not apply the same-origin policy to WebSockets, so any site could open
   `ws://localhost:4123/ws` and receive every SQL query, request and log line

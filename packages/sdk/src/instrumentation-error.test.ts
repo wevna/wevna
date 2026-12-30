@@ -33,6 +33,14 @@ describe("describeInstrumentationError", () => {
     expect(describeInstrumentationError("just a string")).toEqual({ error: "just a string" });
   });
 
+  it("drops the arguments Redis quotes for a command it does not know", () => {
+    const error = new Error(
+      "ERR unknown command 'SETT', with args beginning with: 'session:abc' 'line one\nsecret' ",
+    );
+
+    expect(describeInstrumentationError(error)).toEqual({ error: "ERR unknown command 'SETT'" });
+  });
+
   it("never leaks a value present only in a code-bearing error's message", () => {
     const error = new Error('duplicate key value violates unique constraint "users_email_key"');
     (error as Error & { code: string }).code = "23505";

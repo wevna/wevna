@@ -12,12 +12,18 @@ across languages. The dashboard renders a failed operation from that key alone.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 # The attributes drivers expose an error code as, most specific first. psycopg
 # and asyncpg both surface SQLSTATE; redis-py has no code and falls through to
 # the message, which matches how the Node SDK behaves for ioredis.
 _CODE_ATTRIBUTES = ("sqlstate", "pgcode", "code")
+
+# Redis answers a command it does not know with "unknown command 'x', with args
+# beginning with: 'session:abc' 'the-token'", repeating the arguments that are
+# deliberately never captured. The part before that is kept.
+_QUOTED_ARGUMENTS = re.compile(r",? with args beginning with:.*", re.DOTALL)
 
 
 def describe_error(error: BaseException) -> dict[str, Any]:
@@ -36,4 +42,4 @@ def describe_error(error: BaseException) -> dict[str, Any]:
             if isinstance(code, str) and code:
                 return {"error": code}
 
-    return {"error": str(error)}
+    return {"error": _QUOTED_ARGUMENTS.sub("", str(error))}
