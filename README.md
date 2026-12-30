@@ -151,7 +151,9 @@ can see how they overlap, not just what happened inside one.
 
 **Request inspector** — pick a request and get its summary, a waterfall of
 everything that happened inside it, where the time went, insights, and an
-execution graph.
+execution graph. The **Compare** tab puts it next to another call to the same
+endpoint and lists what differs, which is the quickest way to see why one call
+was slow and the last one was not.
 
 ### Light or dark
 

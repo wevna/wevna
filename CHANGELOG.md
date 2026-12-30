@@ -38,6 +38,10 @@ what each version number covers.
   **command palette** (`Ctrl/⌘ K`) to jump to any request or run an action. A
   shortcut never claims a modifier chord or a key typed into a text field, and
   an open overlay owns the keyboard.
+- **Compare two requests** — a Compare tab in the request inspector sets a
+  request against another call to the same endpoint and lists the time spent in
+  each category, plus the queries, commands and outgoing calls that only one of
+  them made or that took longer.
 - **Endpoint ranking** — a cross-request view that ranks every endpoint in the
   session by latency and error rate, rather than showing one request at a time.
 - **Error boundary** — a plugin emitting an unexpected event shape now shows a
