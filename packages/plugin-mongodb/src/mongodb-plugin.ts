@@ -229,17 +229,24 @@ function describeWriteFailure(reply: unknown): string | undefined {
   if (!reply || typeof reply !== "object") {
     return undefined;
   }
-  const { writeErrors, writeConcernError } = reply as {
+  const { writeErrors, writeConcernError, nErrors, cursor } = reply as {
     writeErrors?: unknown;
     writeConcernError?: unknown;
+    nErrors?: unknown;
+    cursor?: { firstBatch?: unknown };
   };
+
+  // client.bulkWrite() counts its errors and lists each write's outcome in a
+  // cursor instead of returning writeErrors.
+  if (typeof nErrors === "number" && nErrors > 0) {
+    const outcomes: unknown[] = Array.isArray(cursor?.firstBatch) ? cursor.firstBatch : [];
+    const failed = outcomes.find((outcome) => (outcome as { ok?: unknown } | null)?.ok === 0);
+    return nameWriteError(failed ?? {});
+  }
 
   const first: unknown = Array.isArray(writeErrors) ? writeErrors[0] : undefined;
   if (first && typeof first === "object") {
-    const { code } = first as { code?: unknown };
-    return typeof code === "number"
-      ? (WRITE_ERROR_NAMES.get(code) ?? `WriteError ${code}`)
-      : "WriteError";
+    return nameWriteError(first);
   }
 
   // The write was applied but not acknowledged by enough members in time.
@@ -248,4 +255,11 @@ function describeWriteFailure(reply: unknown): string | undefined {
     return typeof codeName === "string" ? codeName : "WriteConcernError";
   }
   return undefined;
+}
+
+function nameWriteError(error: object): string {
+  const { code } = error as { code?: unknown };
+  return typeof code === "number"
+    ? (WRITE_ERROR_NAMES.get(code) ?? `WriteError ${code}`)
+    : "WriteError";
 }

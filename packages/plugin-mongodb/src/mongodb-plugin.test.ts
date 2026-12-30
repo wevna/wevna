@@ -106,6 +106,21 @@ describe("createMongoDbPlugin", () => {
       "WriteConcernTimeout",
     ],
     [{ ok: 1, writeConcernError: {} }, "WriteConcernError"],
+    // client.bulkWrite(), MongoDB 8.
+    [
+      {
+        ok: 1,
+        nErrors: 1,
+        cursor: {
+          firstBatch: [
+            { ok: 1, idx: 0 },
+            { ok: 0, idx: 1, code: 11000, errmsg: "secret@example.com" },
+          ],
+        },
+      },
+      "DuplicateKey",
+    ],
+    [{ ok: 1, nErrors: 2 }, "WriteError"],
   ])(
     "reports a rejected write by code even though the command succeeded: %j",
     async (reply, error) => {
@@ -123,21 +138,25 @@ describe("createMongoDbPlugin", () => {
     },
   );
 
-  it.each([{ ok: 1, n: 1 }, { ok: 1, writeErrors: [] }, undefined, null, "ok"])(
-    "reports no error for a clean reply: %j",
-    async (reply) => {
-      const plugin = createMongoDbPlugin();
-      const context = makeContext();
-      const client = new EventEmitter();
-      await plugin.setup(context);
-      plugin.instrument(client);
+  it.each([
+    { ok: 1, n: 1 },
+    { ok: 1, writeErrors: [] },
+    { ok: 1, nErrors: 0 },
+    undefined,
+    null,
+    "ok",
+  ])("reports no error for a clean reply: %j", async (reply) => {
+    const plugin = createMongoDbPlugin();
+    const context = makeContext();
+    const client = new EventEmitter();
+    await plugin.setup(context);
+    plugin.instrument(client);
 
-      client.emit("commandStarted", started(1, "insert"));
-      client.emit("commandSucceeded", { requestId: 1, duration: 2, reply });
+    client.emit("commandStarted", started(1, "insert"));
+    client.emit("commandSucceeded", { requestId: 1, duration: 2, reply });
 
-      expect(context.published[0]?.attributes).not.toHaveProperty("error");
-    },
-  );
+    expect(context.published[0]?.attributes).not.toHaveProperty("error");
+  });
 
   it("carries the correlation captured at commandStarted to the finish event", async () => {
     const plugin = createMongoDbPlugin();
