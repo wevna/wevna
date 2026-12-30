@@ -83,6 +83,15 @@ describe("CompareSection", () => {
     expect(screen.getByRole("combobox")).toHaveValue("a");
   });
 
+  it("treats a URL with a different query as the same endpoint", () => {
+    const page1 = makeRequest({ id: "p1", at: 1, durationMs: 5, route: "/orders?page=1" });
+    const page2 = makeRequest({ id: "p2", at: 2, durationMs: 9, route: "/orders?page=2" });
+
+    render(<CompareSection request={page2} requests={[page1, page2]} />);
+
+    expect(screen.getByRole("combobox")).toHaveValue("p1");
+  });
+
   it("says so when there is nothing to compare with", () => {
     render(<CompareSection request={slow} requests={[slow]} />);
 

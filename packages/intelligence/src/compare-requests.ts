@@ -12,8 +12,9 @@ export interface CategoryComparison {
 
 export interface OperationComparison {
   kind: string;
-  // The same normalized signature repetition detection uses, so a literal
-  // interpolated into a query cannot reach the UI through here either.
+  // The same normalized signature repetition detection uses, with the same limit:
+  // a value MySQL allows in double quotes is not recognized as one, so such
+  // queries only line up when the values are equal.
   signature: string;
   baselineCount: number;
   currentCount: number;

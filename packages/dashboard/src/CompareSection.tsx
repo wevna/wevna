@@ -13,6 +13,12 @@ function candidateLabel(request: RequestModel): string {
   return `${time} · ${request.statusCode ?? "—"} · ${formatRequestDuration(request.durationMs)}`;
 }
 
+// When no framework reports a route, the route is the URL as it was requested.
+// `/orders?page=1` and `/orders?page=2` are still the same endpoint.
+function pathOf(route: string | undefined): string | undefined {
+  return route?.replace(/\?.*$/s, "");
+}
+
 // Compares the selected request with another call to the same endpoint. Limited
 // to the same endpoint because that is the question people have ("why was this
 // one slow?"), and a list of every request in the session would bury the few
@@ -29,7 +35,7 @@ export function CompareSection({ request, requests }: CompareSectionProps) {
           other.id !== request.id &&
           other.status === "complete" &&
           other.route !== undefined &&
-          other.route === request.route &&
+          pathOf(other.route) === pathOf(request.route) &&
           other.method === request.method,
       ),
     [requests, request],
