@@ -75,6 +75,8 @@ what each version number covers.
 
 ### Fixed — Phase 2
 
+- A record logged with `exc_info=False` is captured. It was dropped, with a
+  traceback on stderr, because `False` was treated as an exception.
 - The analyzer counts `log.record` as log output. Python requests previously
   reported "Console Events 0" regardless of how much they logged, and log output
   was missing from the category breakdown. The insight label is now "log output"
