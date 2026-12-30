@@ -5,6 +5,10 @@
 // the command name is recorded anyway, and it says what went wrong.
 const QUOTED_ARGUMENTS = /,? with args beginning with:.*$/s;
 
+export function withoutQuotedArguments(message: string): string {
+  return message.replace(QUOTED_ARGUMENTS, "");
+}
+
 // Shared by pg-instrumentation.ts and redis-instrumentation.ts: how a
 // failed operation's error is safely turned into an event attribute.
 //
@@ -29,5 +33,5 @@ export function describeInstrumentationError(error: unknown): { error: string } 
     }
   }
   const message = error instanceof Error ? error.message : String(error);
-  return { error: message.replace(QUOTED_ARGUMENTS, "") };
+  return { error: withoutQuotedArguments(message) };
 }

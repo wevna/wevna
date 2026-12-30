@@ -13,6 +13,7 @@ across languages. The dashboard renders a failed operation from that key alone.
 from __future__ import annotations
 
 import re
+import traceback
 from typing import Any
 
 # The attributes drivers expose an error code as, most specific first. psycopg
@@ -42,4 +43,25 @@ def describe_error(error: BaseException) -> dict[str, Any]:
             if isinstance(code, str) and code:
                 return {"error": code}
 
-    return {"error": _QUOTED_ARGUMENTS.sub("", str(error))}
+    return {"error": describe_message(error)}
+
+
+def describe_message(error: BaseException) -> str:
+    """An exception's message, without any Redis arguments quoted in it."""
+    return _QUOTED_ARGUMENTS.sub("", str(error))
+
+
+def describe_traceback(error: BaseException) -> str:
+    """An exception's traceback, with the same thing removed from it.
+
+    Every exception in the chain is cut, not only the last: an application that
+    wraps the Redis error in its own still has the original in the traceback.
+    """
+    text = "".join(traceback.format_exception(type(error), error, error.__traceback__))
+    seen: set[int] = set()
+    current: BaseException | None = error
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        text = text.replace(str(current), describe_message(current)) if str(current) else text
+        current = current.__cause__ or current.__context__
+    return text

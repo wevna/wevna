@@ -18,6 +18,7 @@ import logging
 from collections.abc import Callable
 from types import TracebackType
 
+from wevna.instrumentation_error import describe_message
 from wevna.protocol import CapturedEvent, new_id
 
 # Records from this namespace are never captured. Wevna's own diagnostics —
@@ -97,7 +98,7 @@ def _describe_exception(
     exc_type, exc_value, _ = exc_info
     if exc_type is None or exc_value is None:
         return {}
-    return {"type": exc_type.__name__, "message": str(exc_value)}
+    return {"type": exc_type.__name__, "message": describe_message(exc_value)}
 
 
 def install(publish: PublishEvent, logger: logging.Logger | None = None) -> Callable[[], None]:
