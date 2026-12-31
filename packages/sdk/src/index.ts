@@ -1,4 +1,4 @@
-import type { WinstonLoggerLike } from "./log-instrumentation.js";
+import type { NestLoggerLike, WinstonLoggerLike } from "./log-instrumentation.js";
 import type { PgQueryable } from "./pg-instrumentation.js";
 import type { PluginDescriptor, WevnaPlugin } from "./plugin.js";
 import type { RedisClientLike } from "./redis-instrumentation.js";
@@ -33,6 +33,14 @@ export const wevna = {
   // any setup. Safe to call before or after start(), and more than once.
   instrumentWinston(logger: WinstonLoggerLike): void {
     runtime.instrumentWinston(logger);
+  },
+  // The same for NestJS's logger, which writes to stdout directly:
+  //
+  //   const logger = new ConsoleLogger();
+  //   wevna.instrumentNestLogger(logger);
+  //   const app = await NestFactory.create(AppModule, { logger });
+  instrumentNestLogger(logger: NestLoggerLike): void {
+    runtime.instrumentNestLogger(logger);
   },
   // For a queue worker (BullMQ, or Bull with a promise-returning processor):
   // wrap the processor, and each job shows up like a request does, with

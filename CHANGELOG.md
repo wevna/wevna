@@ -32,6 +32,8 @@ what each version number covers.
 
 ### Added
 
+- **Logs from NestJS's logger**: `wevna.instrumentNestLogger(logger)`. It writes
+  to the terminal directly, so until now none of its lines were captured.
 - **Start Wevna without changing your code:**
   `node --import @wevna/sdk/register app.js`. `WEVNA_PORT`, `WEVNA_HOST` and
   `WEVNA_RECORD` configure it. Requests, console output and exceptions are
