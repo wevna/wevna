@@ -11,6 +11,7 @@ import * as correlationContext from "./correlation-context.js";
 import { EventBus } from "./event-bus.js";
 import { ExceptionInstrumentation } from "./exception-instrumentation.js";
 import { HttpInstrumentation } from "./http-instrumentation.js";
+import { LogInstrumentation, type WinstonLoggerLike } from "./log-instrumentation.js";
 import type { PgQueryable } from "./pg-instrumentation.js";
 import { createPgPlugin } from "./pg-plugin.js";
 import type { PluginDescriptor, WevnaPlugin } from "./plugin.js";
@@ -49,6 +50,7 @@ export class Runtime {
   // publish() (below) is what turns that into an Envelope. Instrumentation
   // owns observation; Runtime just wires it to the publisher.
   readonly #consoleInstrumentation = new ConsoleInstrumentation((event) => this.publish(event));
+  readonly #logInstrumentation = new LogInstrumentation((event) => this.publish(event));
   readonly #httpInstrumentation = new HttpInstrumentation((event) => this.publish(event));
   // Registers process-level 'uncaughtException'/'unhandledRejection'
   // listeners once running — see exception-instrumentation.ts for why
@@ -230,6 +232,12 @@ export class Runtime {
     this.#redisPlugin.instrument(client);
   }
 
+  // Publishes a winston logger's lines as log.record events. Same safety
+  // guarantees as instrumentPg().
+  instrumentWinston(logger: WinstonLoggerLike): void {
+    this.#logInstrumentation.instrumentWinston(logger);
+  }
+
   // Starts recording the live protocol stream to filePath as it's
   // published — see session-recorder.ts. A recording's header needs a
   // session to describe, so a call made before Runtime has started one is
@@ -323,6 +331,7 @@ export class Runtime {
     // inside the server, which subscribes to #eventBus itself (passed in
     // above) — Runtime stays unaware of WebSockets.
     this.#consoleInstrumentation.start();
+    this.#logInstrumentation.start();
     // The dashboard's own server is excluded so its asset/health/WS-upgrade
     // traffic never shows up as a captured event — only the developer's
     // own HTTP servers are observed.
@@ -349,6 +358,7 @@ export class Runtime {
     // built-in producers they may have relied on are still live.
     await this.#pluginManager.stopAll();
     this.#consoleInstrumentation.stop();
+    this.#logInstrumentation.stop();
     this.#httpInstrumentation.stop();
     this.#exceptionInstrumentation.stop();
     // Finalizes (footer + flush + close) any recording still in progress,

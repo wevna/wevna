@@ -44,9 +44,12 @@
     "express": "^5.2.1",
     "ioredis": "^5.11.1",
     "pg": "^8.22.0",
+    "pino": "^10.4.0",
     "tsup": "^8.5.1",
     "typescript": "^7.0.2",
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.10",
+    "winston": "^3.19.0",
+    "winston-transport": "^4.9.0"
   },
   "license": "MIT",
   "author": "Boluwatife Ajayi",
