@@ -1382,6 +1382,85 @@
 }
 
 /* ══════════════════════════════════════════════════════════════════════
+   Compare tab (one request against another call to the same endpoint)
+   ══════════════════════════════════════════════════════════════════ */
+
+.compare-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.compare-section__picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.8125rem;
+}
+
+.compare-section__picker select {
+  max-width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-divider);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+
+.compare-section__empty {
+  color: color-mix(in srgb, var(--color-text) 65%, transparent);
+  font-size: 0.8125rem;
+}
+
+.compare-table__scroll {
+  overflow-x: auto;
+}
+
+.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.compare-table caption {
+  text-align: left;
+  font-weight: 700;
+  padding-bottom: var(--space-2);
+}
+
+.compare-table th,
+.compare-table td {
+  text-align: right;
+  vertical-align: top;
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-divider);
+  font-weight: 400;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.compare-table th:first-child {
+  text-align: left;
+}
+
+.compare-table thead th {
+  color: color-mix(in srgb, var(--color-text) 65%, transparent);
+}
+
+.compare-table .compare-table__operation {
+  min-width: 12rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+}
+
+.compare-table__kind {
+  color: color-mix(in srgb, var(--color-text) 65%, transparent);
+}
+
+/* ══════════════════════════════════════════════════════════════════════
    All Events (the original flat, request-agnostic event stream —
    demoted below the hero three-pane layout, still fully functional)
    ══════════════════════════════════════════════════════════════════ */

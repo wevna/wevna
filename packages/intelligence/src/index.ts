@@ -29,6 +29,12 @@ export {
 } from "./analyze-request-performance.js";
 export { attributeRequestTime, type TimeAttribution } from "./attribute-time.js";
 export {
+  type CategoryComparison,
+  compareRequests,
+  type OperationComparison,
+  type RequestComparison,
+} from "./compare-requests.js";
+export {
   type CategoryBreakdown,
   computeRequestPerformanceMetrics,
   type RequestPerformanceMetrics,

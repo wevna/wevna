@@ -251,6 +251,7 @@ function App() {
         <div className="dashboard-pane dashboard-pane--inspector">
           <RequestInspector
             request={selectedRequest}
+            requests={requests}
             selectedEventId={selectedId}
             onSelectEvent={select}
           />

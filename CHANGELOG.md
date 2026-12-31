@@ -49,6 +49,10 @@ what each version number covers.
   **command palette** (`Ctrl/⌘ K`) to jump to any request or run an action. A
   shortcut never claims a modifier chord or a key typed into a text field, and
   an open overlay owns the keyboard.
+- **Compare two requests** — a Compare tab in the request inspector sets a
+  request against another call to the same endpoint and lists the time spent in
+  each category, plus the queries, commands and outgoing calls that only one of
+  them made or that took longer.
 - **Resizable panes** — drag the lines between the request list, the timeline
   and the inspector, or focus one and use the arrow keys. The layout is
   remembered; double-click a line to reset it.
