@@ -1,3 +1,4 @@
+import { ConsoleLogger, Logger, type LoggerService } from "@nestjs/common";
 import type { CapturedEvent } from "@wevna/protocol";
 import { pino } from "pino";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -179,5 +180,119 @@ describe("winston", () => {
 
     expect(events).toEqual([]);
     expect(transport.lines).toEqual(["after"]);
+  });
+});
+
+describe("NestJS", () => {
+  let printed: string;
+  let restore: () => void;
+
+  beforeEach(() => {
+    printed = "";
+    const out = vi.spyOn(process.stdout, "write").mockImplementation((text) => {
+      printed += text;
+      return true;
+    });
+    const err = vi.spyOn(process.stderr, "write").mockImplementation((text) => {
+      printed += text;
+      return true;
+    });
+    restore = () => {
+      out.mockRestore();
+      err.mockRestore();
+      Logger.overrideLogger(new ConsoleLogger());
+    };
+  });
+  afterEach(() => restore());
+
+  // The way an application gets it: NestFactory.create(AppModule, { logger })
+  // makes every `new Logger(...)` in the application write through it.
+  function useLogger(logger: LoggerService): void {
+    instrumentation.instrumentNestLogger(logger);
+    Logger.overrideLogger(logger);
+  }
+  const attributes = () => events.map((event) => event.attributes);
+
+  it("records the message, level and context, and still prints the line", () => {
+    useLogger(new ConsoleLogger());
+    new Logger("UsersService").warn("slow lookup");
+
+    expect(attributes()).toEqual([
+      { message: "slow lookup", level: "WARN", logger: "UsersService" },
+    ]);
+    expect(printed).toContain("slow lookup");
+  });
+
+  it("records one line per message, as Nest prints them", () => {
+    useLogger(new ConsoleLogger());
+    new Logger("Boot").log("first", "second");
+
+    expect(attributes()).toEqual([
+      { message: "first", level: "INFO", logger: "Boot" },
+      { message: "second", level: "INFO", logger: "Boot" },
+    ]);
+  });
+
+  it("keeps a stack trace and an object's fields out of the record", () => {
+    useLogger(new ConsoleLogger());
+    const logger = new Logger("Orders");
+    logger.error("payment failed", "Error: boom\n    at pay (orders.ts:1:1)");
+    logger.log({ token: "s3cr3t" });
+
+    expect(attributes()).toEqual([
+      { message: "payment failed", level: "ERROR", logger: "Orders" },
+      { message: "[Object]", level: "INFO", logger: "Orders" },
+    ]);
+    expect(printed).toContain("s3cr3t");
+  });
+
+  it("does not record a line the logger's level filters out", () => {
+    useLogger(new ConsoleLogger({ logLevels: ["warn", "error"] }));
+    const logger = new Logger("Quiet");
+    logger.debug("not shown");
+    logger.error("shown");
+
+    expect(attributes()).toEqual([{ message: "shown", level: "ERROR", logger: "Quiet" }]);
+  });
+
+  it("links a line to the request that wrote it", () => {
+    useLogger(new ConsoleLogger());
+    startCorrelation(() => {
+      new Logger("Api").log("in a request");
+      expect(events[0]?.correlation).toEqual(currentCorrelation());
+    });
+  });
+
+  it("records a logger once, however often it is handed over", () => {
+    const logger = new ConsoleLogger();
+    useLogger(logger);
+    useLogger(logger);
+    new Logger("Once").log("hello");
+
+    expect(events).toHaveLength(1);
+  });
+
+  it("works with a logger that is not Nest's own", () => {
+    const lines: unknown[][] = [];
+    const custom: LoggerService = {
+      log: (...args: unknown[]) => lines.push(args),
+      error: (...args: unknown[]) => lines.push(args),
+      warn: (...args: unknown[]) => lines.push(args),
+    };
+    useLogger(custom);
+    new Logger("Custom").error("went wrong");
+
+    expect(attributes()).toEqual([{ message: "went wrong", level: "ERROR", logger: "Custom" }]);
+    // Passed on exactly as Nest gave it: message, no stack, context.
+    expect(lines).toEqual([["went wrong", undefined, "Custom"]]);
+  });
+
+  it("records nothing once stopped, and the line is still printed", () => {
+    useLogger(new ConsoleLogger());
+    instrumentation.stop();
+    new Logger("Late").log("after stop");
+
+    expect(events).toEqual([]);
+    expect(printed).toContain("after stop");
   });
 });

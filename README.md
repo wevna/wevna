@@ -209,7 +209,7 @@ Everything you already do with `pool` / `redis` keeps working **identically**.
 Wevna wraps the method, times the call, and passes the result straight
 through. Order doesn't matter — before or after `start()`.
 
-### Logs from pino and winston
+### Logs from pino, winston and NestJS
 
 pino (9.10 or later) needs no setup, and neither does Fastify's built-in logger,
 which is pino. Hand a winston logger over once:
@@ -218,6 +218,17 @@ which is pino. Hand a winston logger over once:
 wevna.instrumentWinston(logger);  // → log.record events
 ```
 
+NestJS's own logger writes straight to the terminal, so hand that over too:
+
+```ts
+const logger = new ConsoleLogger();
+wevna.instrumentNestLogger(logger);
+const app = await NestFactory.create(AppModule, { logger });
+```
+
+Every `new Logger("UsersService")` in your app is then captured, with its
+context as the logger name.
+
 ### What gets recorded, and what doesn't
 
 | | Recorded | **Not** recorded |
@@ -225,7 +236,7 @@ wevna.instrumentWinston(logger);  // → log.record events
 | PostgreSQL | Query text, duration, row count | Parameter **values** (`args[1]` is never read) |
 | Redis (`ioredis`, `redis`) | Command name, duration, size of a transaction or pipeline (`redis` only) | Command arguments or results |
 | `console.log`, `info`, `warn`, `error`, `debug` (Node) | The formatted message, as a string | The raw argument objects |
-| pino, winston (Node) | The formatted message, level, logger name; pino errors' type and message | Every other field logged with the message |
+| pino, winston, NestJS (Node) | The formatted message, level, logger name; pino errors' type and message | Every other field logged with the message, stack traces, objects logged in place of a message |
 | `logging` (Python) | The formatted message, level, logger name | `record.args` — the raw argument objects |
 | SQLAlchemy (Python) | Statement text, duration, row count | Bound **parameters** |
 | redis-py (Python) | Command name, duration | Arguments and return values |
@@ -468,6 +479,7 @@ everything immediately rather than an empty screen.
 | `wevna.instrumentRedis(client)` | Observe an `ioredis` or `redis` client. Safe to call twice. |
 | `wevna.instrumentRedis(client)` | Observe an `ioredis` client. |
 | `wevna.instrumentWinston(logger)` | Capture a `winston` logger's lines. Safe to call twice. |
+| `wevna.instrumentNestLogger(logger)` | Capture a NestJS logger's lines. Safe to call twice. |
 | `wevna.wrapJobProcessor(fn)` | Wrap a queue processor so each job is captured. |
 | `wevna.runJob(name, fn)` | Run `fn` as a job of its own. Returns what `fn` returns. |
 | `wevna.use(plugin)` | Register a plugin. **Never throws.** |
