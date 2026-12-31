@@ -102,6 +102,8 @@ what each version number covers.
 
 ### Fixed
 
+- The session timeline's time scale lines up with its bars, and its first and
+  last labels are no longer cut off.
 - An application that loads the SDK with both `import` and `require` gets one
   Wevna, not two that compete for the port.
 - **`require("@wevna/sdk")` works.** It failed with

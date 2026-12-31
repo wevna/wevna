@@ -376,19 +376,44 @@
 }
 
 .session-timeline__axis {
-  position: relative;
+  display: flex;
+  gap: var(--space-2);
   height: 14px;
-  margin: 0 0 4px var(--wf-label-width);
+  margin: 0 0 4px;
 }
 
-.session-timeline--ribbon .session-timeline__axis {
-  margin-left: 0;
+/* As wide as the label and duration of a row. */
+.session-timeline__axis-label {
+  flex: none;
+  width: var(--wf-label-width);
+}
+
+.session-timeline--ribbon .session-timeline__axis-label {
+  width: 7rem;
+}
+
+.session-timeline__axis-duration {
+  flex: none;
+  width: var(--wf-timing-width);
+}
+
+.session-timeline__axis-track {
+  position: relative;
+  flex: 1;
+  container-type: inline-size;
+}
+
+/* On a narrow track the label before the last would run into it: the last
+   one is the total duration, the longest text on the axis. */
+@container (max-width: 400px) {
+  .session-timeline__tick:nth-last-child(2):not(:first-child) {
+    display: none;
+  }
 }
 
 .session-timeline__tick {
   position: absolute;
   top: 0;
-  transform: translateX(-50%);
   font-family: var(--font-mono);
   font-size: 10px;
   color: color-mix(in srgb, var(--color-text) 45%, transparent);
