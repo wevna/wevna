@@ -35,6 +35,20 @@ describe("ExceptionInstrumentation#capture", () => {
     expect(publish.mock.calls[0]?.[0].attributes.stack).toBe(error.stack);
   });
 
+  it("drops the arguments Redis quotes, from the message and the stack", () => {
+    const events: CapturedEvent[] = [];
+    const instrumentation = new ExceptionInstrumentation((event) => events.push(event));
+
+    instrumentation.capture(
+      new Error("ERR unknown command 'SETT', with args beginning with: 'session:abc' 's3cret' "),
+    );
+
+    expect(JSON.stringify(events)).not.toContain("s3cret");
+    expect(events[0]?.attributes.message).toBe("ERR unknown command 'SETT'");
+    // Only the message is cut: the frames after it are still there.
+    expect(events[0]?.attributes.stack).toContain("exception-instrumentation.test.ts");
+  });
+
   it("still captures a non-Error thrown value, without a stack", () => {
     const publish = vi.fn<(event: CapturedEvent) => void>();
     const instrumentation = new ExceptionInstrumentation(publish);

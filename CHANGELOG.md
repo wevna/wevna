@@ -8,6 +8,10 @@ what each version number covers.
 
 ### Security
 
+- **Redis arguments could be recorded in an error.** Redis quotes the first
+  arguments of a command it does not know in its error message, and the message
+  was recorded. That part is now removed from command
+  events and captured exceptions, in the Node and the Python SDK.
 - **A web page you visit could read the dashboard's event stream.** Browsers
   do not apply the same-origin policy to WebSockets, so any site could open
   `ws://localhost:4123/ws` and receive every SQL query, request and log line
@@ -18,6 +22,13 @@ what each version number covers.
   `Origin`) and the dashboard itself are unaffected. Binding to
   `0.0.0.0`/`::` is treated as an explicit decision to be reachable and allows
   any host. **Affects every published `@wevna/sdk` version before this one.**
+
+- **Secrets in incoming URLs are hidden.** `http.request` events recorded the
+  query string as it arrived, so password-reset tokens and signed-URL
+  signatures reached the live stream and recording files. Values of parameters
+  that look sensitive are now replaced with `[redacted]`, by the same rules
+  `@wevna/plugin-fetch` uses for outgoing requests. Your handlers still see the
+  original URL.
 
 ### Added
 
@@ -45,6 +56,15 @@ what each version number covers.
 
 ### Fixed
 
+- **Routes in a mounted Express router were recorded without their mount point.**
+  With `app.use("/users", users)`, a request for `/users` was recorded as `/`, so
+  different routers' endpoints were mixed together in the endpoint ranking. The
+  route and the URL are now complete.
+- `@wevna/plugin-mysql` captures queries on connections from
+  `pool.getConnection()`. Queries inside a transaction used to be missing.
+- `@wevna/plugin-mongodb` reports a rejected write (a duplicate key, a failed
+  validation) as an error. MongoDB answers these with `ok: 1`, so they used to
+  look like successes.
 - Inspector stat grid keeps each label next to its own value; the timeline
   axis no longer overlaps its last two tick labels on narrow tracks. ([#54](https://github.com/wevna/wevna/issues/54))
 - The "dashboard assets not found" warning is now actually printed (it was
@@ -79,6 +99,9 @@ what each version number covers.
 
 ### Fixed — Phase 2
 
+- `wevna.start()` returns at once and says so when its port is taken, as it is
+  for the second worker of `gunicorn -w 2`. It used to hold up the worker for
+  over 5 seconds and then print "Wevna running".
 - A record logged with `exc_info=False` is captured. It was dropped, with a
   traceback on stderr, because `False` was treated as an exception.
 - The analyzer counts `log.record` as log output. Python requests previously

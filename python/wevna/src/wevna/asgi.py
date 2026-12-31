@@ -16,12 +16,12 @@ removes every trace of it.
 from __future__ import annotations
 
 import logging
-import traceback
 from collections.abc import Awaitable, Callable, MutableMapping
 from time import perf_counter
 from typing import Any
 
 from wevna import correlation
+from wevna.instrumentation_error import describe_message, describe_traceback
 from wevna.protocol import CapturedEvent, new_id, now_ms
 from wevna.runtime import Runtime
 
@@ -142,10 +142,8 @@ class WevnaMiddleware:
                         # exactly, which is the only reason a Python exception
                         # renders in the same panel.
                         "name": type(error).__name__,
-                        "message": str(error),
-                        "stack": "".join(
-                            traceback.format_exception(type(error), error, error.__traceback__)
-                        ),
+                        "message": describe_message(error),
+                        "stack": describe_traceback(error),
                         "framework": "asgi",
                     },
                 )
