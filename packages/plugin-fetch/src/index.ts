@@ -1,5 +1,5 @@
-// @wevna/plugin-fetch: captures outgoing HTTP requests made with the global
-// fetch, as http.client events correlated to the incoming request that
+// @wevna/plugin-fetch: captures outgoing HTTP requests, made with the global
+// fetch or through node:http, as http.client events correlated to the incoming request that
 // triggered them.
 export { createFetchPlugin, type FetchPluginOptions } from "./fetch-plugin.js";
 // Exported for testing and for anyone building a similar producer: the

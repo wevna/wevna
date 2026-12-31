@@ -5,6 +5,7 @@ import {
   type PluginSetupResult,
   type WevnaPlugin,
 } from "@wevna/sdk";
+import { observeNodeHttp } from "./node-http.js";
 import { describeFetchTarget } from "./sanitize-url.js";
 
 export interface FetchPluginOptions {
@@ -34,6 +35,18 @@ export interface FetchPluginOptions {
 // and duration.
 export function createFetchPlugin(options: FetchPluginOptions = {}): WevnaPlugin {
   const ignoreHosts = new Set(options.ignoreHosts ?? []);
+  const isIgnored = (url: string): boolean => {
+    if (ignoreHosts.size === 0) {
+      return false;
+    }
+    try {
+      return ignoreHosts.has(new URL(url).hostname);
+    } catch {
+      // Unparseable target: observe it. An ignore list should narrow what is
+      // captured, never silently widen it.
+      return false;
+    }
+  };
 
   return {
     name: "@wevna/plugin-fetch",
@@ -42,6 +55,8 @@ export function createFetchPlugin(options: FetchPluginOptions = {}): WevnaPlugin
     eventKinds: ["http.client"],
 
     setup(context: PluginContext): PluginSetupResult {
+      const stopNodeHttp = observeNodeHttp(context, isIgnored);
+
       // Captured rather than referenced through globalThis at call time, so
       // teardown restores exactly what was there before — and so a second
       // plugin that patched fetch after us still gets called by our wrapper
@@ -50,22 +65,15 @@ export function createFetchPlugin(options: FetchPluginOptions = {}): WevnaPlugin
       if (typeof originalFetch !== "function") {
         // Node 18+ always has it; a polyfilled or stripped environment might
         // not. Better to say so once than to publish nothing and look broken.
-        context.logger.warn("global fetch is unavailable — outgoing HTTP will not be captured");
-        return undefined;
+        context.logger.warn("global fetch is unavailable — calls to it will not be captured");
+        return stopNodeHttp;
       }
 
       const instrumented: typeof globalThis.fetch = async (input, init) => {
         const { method, url } = describeFetchTarget(input, init);
 
-        if (ignoreHosts.size > 0 && url) {
-          try {
-            if (ignoreHosts.has(new URL(url).hostname)) {
-              return await originalFetch(input, init);
-            }
-          } catch {
-            // Unparseable target: fall through and observe it. An ignore
-            // list should narrow what is captured, never silently widen it.
-          }
+        if (isIgnored(url)) {
+          return originalFetch(input, init);
         }
 
         const startedAt = performance.now();
@@ -102,6 +110,7 @@ export function createFetchPlugin(options: FetchPluginOptions = {}): WevnaPlugin
       globalThis.fetch = instrumented;
 
       return () => {
+        stopNodeHttp();
         // Only restore if nothing else has patched fetch since. Blindly
         // reassigning would clobber a later wrapper and, worse, silently
         // un-instrument whatever installed it.
