@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { CapturedEvent } from "@wevna/protocol";
+import { withoutQuotedArguments } from "./instrumentation-error.js";
 
 export type PublishCapturedEvent = (event: CapturedEvent) => void;
 
@@ -11,7 +12,19 @@ function describeError(error: unknown): {
   if (error instanceof Error) {
     // Preserved exactly as V8 generated it — no source mapping or
     // symbolication, both explicitly out of scope for this milestone.
-    return { name: error.name, message: error.message, stack: error.stack };
+    //
+    // The one exception is Redis arguments, which must not come back in through
+    // an uncaught error after being left out of the redis.command event. The
+    // stack starts with the message, so it is cut in both places.
+    const message = withoutQuotedArguments(error.message);
+    return {
+      name: error.name,
+      message,
+      stack:
+        message === error.message
+          ? error.stack
+          : error.stack?.replace(error.message, () => message),
+    };
   }
   // Something other than an Error was thrown/rejected with (a string, a
   // plain object, ...) — still worth capturing, just without a stack.
