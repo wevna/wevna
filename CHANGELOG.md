@@ -58,6 +58,10 @@ what each version number covers.
   remembered; double-click a line to reset it.
 - **Endpoint ranking** — a cross-request view that ranks every endpoint in the
   session by latency and error rate, rather than showing one request at a time.
+- **Replay bookmarks** — mark a point in a recording with the Bookmark button
+  or `B`, name it, and jump back to it from the list or the command palette.
+  Marks also show on the seek slider. They are kept in the browser, per
+  recording; the recording file is not changed.
 - **Virtualized event list** — with more than 200 events, All Events renders
   only the rows near the viewport, so a full session (10,000 events) stays
   quick to scroll and update.

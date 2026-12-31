@@ -1,6 +1,7 @@
 import { type CSSProperties, useEffect, useState } from "react";
 import "./design-system.css";
 import "./App.css";
+import { defaultBookmarkLabel } from "./bookmarks.ts";
 import { CommandPalette } from "./CommandPalette.tsx";
 import type { Command } from "./command-palette.ts";
 import { DashboardHeader } from "./DashboardHeader.tsx";
@@ -10,12 +11,14 @@ import { EventList } from "./EventList.tsx";
 import { findTimelineEntry } from "./find-timeline-entry.ts";
 import { adjacentRequestId } from "./keyboard-shortcuts.ts";
 import { PaneDivider } from "./PaneDivider.tsx";
+import { ReplayBookmarks } from "./ReplayBookmarks.tsx";
 import { ReplayControls } from "./ReplayControls.tsx";
 import { RequestInspector } from "./RequestInspector.tsx";
 import { RequestList } from "./RequestList.tsx";
 import { formatEventCount } from "./request-format.ts";
 import { SessionTimeline } from "./SessionTimeline.tsx";
 import { ShortcutsHelp } from "./ShortcutsHelp.tsx";
+import { useBookmarks } from "./use-bookmarks.ts";
 import { useEventFilter } from "./use-event-filter.ts";
 import { useEventSource } from "./use-event-source.ts";
 import { SEARCH_INPUT_ID, useKeyboardShortcuts } from "./use-keyboard-shortcuts.ts";
@@ -66,6 +69,26 @@ function App() {
     "--pane-inspector": `${weights[2]}fr`,
   } as CSSProperties;
 
+  const {
+    bookmarks,
+    add: addBookmark,
+    remove: removeBookmark,
+    rename: renameBookmark,
+  } = useBookmarks(sessionMode.metadata?.session.id);
+
+  // Marks the point the replay is at, or unmarks it if it already is.
+  function toggleBookmark(): void {
+    if (!replay || replay.totalEvents === 0) {
+      return;
+    }
+    const { position } = replay;
+    if (bookmarks.some((bookmark) => bookmark.position === position)) {
+      removeBookmark(position);
+    } else {
+      addBookmark({ position, label: defaultBookmarkLabel(events[position - 1]?.payload) });
+    }
+  }
+
   // Only meaningful in live mode — see use-event-source.ts. Clearing the
   // request list removes whatever was selected too — leaving a stale id
   // selected here would be harmless (selectedRequest would just resolve
@@ -114,6 +137,9 @@ function App() {
           pause();
         }
         break;
+      case "toggle-bookmark":
+        toggleBookmark();
+        break;
       case "toggle-help":
         setHelpOpen((open) => !open);
         break;
@@ -154,6 +180,12 @@ function App() {
       label: "Search events",
       run: () => document.getElementById(SEARCH_INPUT_ID)?.focus(),
     },
+    ...bookmarks.map((bookmark) => ({
+      id: `bookmark:${bookmark.position}`,
+      label: `Bookmark: ${bookmark.label}`,
+      hint: String(bookmark.position),
+      run: () => replay?.controls.seek(bookmark.position),
+    })),
     { id: "help", label: "Show keyboard shortcuts", run: () => setHelpOpen(true) },
     ...(clearRequests ? [{ id: "clear", label: "Clear requests", run: handleClearRequests }] : []),
   ];
@@ -189,13 +221,24 @@ function App() {
           use-event-source.ts) — never in live mode, which has no fixed
           end to play toward or seek within. */}
       {replay ? (
-        <ReplayControls
-          position={replay.position}
-          totalEvents={replay.totalEvents}
-          state={replay.state}
-          speed={replay.speed}
-          controls={replay.controls}
-        />
+        <>
+          <ReplayControls
+            position={replay.position}
+            totalEvents={replay.totalEvents}
+            state={replay.state}
+            speed={replay.speed}
+            controls={replay.controls}
+            bookmarkPositions={bookmarks.map((bookmark) => bookmark.position)}
+            onToggleBookmark={toggleBookmark}
+          />
+          <ReplayBookmarks
+            bookmarks={bookmarks}
+            position={replay.position}
+            onSeek={replay.controls.seek}
+            onRename={renameBookmark}
+            onRemove={removeBookmark}
+          />
+        </>
       ) : null}
 
       <SessionTimeline

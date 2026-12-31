@@ -378,6 +378,10 @@ Every feature — inspector, waterfall, insights, graph, search — works at
 whatever position you're scrubbed to, because from the dashboard's point of
 view it *is* live, just backed by a file whose position you control.
 
+Press **B** (or **Bookmark**) to mark the point you're at. Bookmarks can be
+named, show on the slider and in the command palette, and are remembered in
+your browser for that recording.
+
 A freshly opened recording starts **fully played**, so opening one shows you
 everything immediately rather than an empty screen.
 
