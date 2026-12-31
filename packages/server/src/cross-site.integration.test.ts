@@ -1,3 +1,4 @@
+import { once } from "node:events";
 import http from "node:http";
 import { afterEach, describe, expect, it } from "vitest";
 import WebSocket from "ws";
@@ -11,23 +12,22 @@ import { startServer } from "./start.js";
 // never reaches it.
 
 interface Probe {
-  closeCode: number;
+  socket: WebSocket;
   messages: string[];
+  opened: Promise<unknown>;
+  closeCode: Promise<number>;
 }
 
-function connect(url: string, origin: string | undefined, holdMs = 400): Promise<Probe> {
-  return new Promise((resolve, reject) => {
-    const messages: string[] = [];
-    const socket = new WebSocket(url, origin ? { headers: { Origin: origin } } : {});
-    socket.on("message", (data) => messages.push(String(data)));
-    socket.on("close", (closeCode) => resolve({ closeCode, messages }));
-    socket.on("error", reject);
-    setTimeout(() => {
-      if (socket.readyState === WebSocket.OPEN) {
-        socket.close(1000);
-      }
-    }, holdMs);
-  });
+function connect(url: string, origin: string | undefined): Probe {
+  const messages: string[] = [];
+  const socket = new WebSocket(url, origin ? { headers: { Origin: origin } } : {});
+  socket.on("message", (data) => messages.push(String(data)));
+  return {
+    socket,
+    messages,
+    opened: once(socket, "open"),
+    closeCode: once(socket, "close").then(([code]) => code as number),
+  };
 }
 
 describe("cross-site access to a running server", () => {
@@ -60,25 +60,30 @@ describe("cross-site access to a running server", () => {
 
   it("refuses a WebSocket from a foreign Origin and leaks nothing to it", async () => {
     const { wsUrl, publish } = await startWithSource();
-    const pending = connect(wsUrl, "https://evil.example.com");
-    setTimeout(publish, 150);
+    const probe = connect(wsUrl, "https://evil.example.com");
+    await probe.opened;
+    publish();
 
-    const probe = await pending;
-
-    expect(probe.closeCode).toBe(1008);
+    expect(await probe.closeCode).toBe(1008);
     expect(probe.messages).toEqual([]);
   });
 
   it("still streams to the dashboard's own origin and to a client with no Origin", async () => {
     const { wsUrl, publish } = await startWithSource();
-    const local = connect(wsUrl, `http://localhost:${started?.port}`);
-    const bare = connect(wsUrl, undefined);
-    setTimeout(publish, 150);
+    const fromDashboard = connect(wsUrl, `http://localhost:${started?.port}`);
+    const fromScript = connect(wsUrl, undefined);
+    const probes = [fromDashboard, fromScript];
+    await Promise.all(probes.map((probe) => probe.opened));
 
-    const [fromDashboard, fromScript] = await Promise.all([local, bare]);
+    const received = Promise.all(probes.map((probe) => once(probe.socket, "message")));
+    publish();
+    await received;
 
     expect(fromDashboard.messages).toHaveLength(1);
     expect(fromScript.messages).toHaveLength(1);
+    for (const probe of probes) {
+      probe.socket.close();
+    }
   });
 
   it("refuses an HTTP request that arrives under a rebound hostname", async () => {
