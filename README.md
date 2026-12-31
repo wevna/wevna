@@ -209,6 +209,15 @@ Everything you already do with `pool` / `redis` keeps working **identically**.
 Wevna wraps the method, times the call, and passes the result straight
 through. Order doesn't matter — before or after `start()`.
 
+### Logs from pino and winston
+
+pino (9.10 or later) needs no setup, and neither does Fastify's built-in logger,
+which is pino. Hand a winston logger over once:
+
+```ts
+wevna.instrumentWinston(logger);  // → log.record events
+```
+
 ### What gets recorded, and what doesn't
 
 | | Recorded | **Not** recorded |
@@ -218,6 +227,7 @@ through. Order doesn't matter — before or after `start()`.
 | `console.log` (Node) | The formatted message, as a string | The raw argument objects |
 | Redis | Command name, duration | Command arguments or results |
 | `console.log`, `info`, `warn`, `error`, `debug` (Node) | The formatted message, as a string | The raw argument objects |
+| pino, winston (Node) | The formatted message, level, logger name; pino errors' type and message | Every other field logged with the message |
 | `logging` (Python) | The formatted message, level, logger name | `record.args` — the raw argument objects |
 | SQLAlchemy (Python) | Statement text, duration, row count | Bound **parameters** |
 | redis-py (Python) | Command name, duration | Arguments and return values |
@@ -414,6 +424,8 @@ everything immediately rather than an empty screen.
 | `wevna.stop()` | Stops everything, tears down plugins, finalizes any recording. |
 | `wevna.instrumentPg(client)` | Observe a `pg` Pool/Client. Safe to call twice. |
 | `wevna.instrumentRedis(client)` | Observe an `ioredis` or `redis` client. Safe to call twice. |
+| `wevna.instrumentRedis(client)` | Observe an `ioredis` client. |
+| `wevna.instrumentWinston(logger)` | Capture a `winston` logger's lines. Safe to call twice. |
 | `wevna.use(plugin)` | Register a plugin. **Never throws.** |
 | `wevna.plugins` | Every registered plugin and its status. |
 | `wevna.pluginsSettled()` | Resolves once no plugin setup is in flight. |

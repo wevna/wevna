@@ -62,9 +62,12 @@
     "redis": "^6.4.0",
     "redis-v4": "npm:redis@^4.7.1",
     "redis-v5": "npm:redis@^5.12.5",
+    "pino": "^10.4.0",
     "tsup": "^8.5.1",
     "typescript": "^7.0.2",
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.10",
+    "winston": "^3.19.0",
+    "winston-transport": "^4.9.0"
   },
   "license": "MIT",
   "author": "Boluwatife Ajayi",

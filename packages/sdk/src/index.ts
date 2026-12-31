@@ -1,3 +1,4 @@
+import type { WinstonLoggerLike } from "./log-instrumentation.js";
 import type { PgQueryable } from "./pg-instrumentation.js";
 import type { PluginDescriptor, WevnaPlugin } from "./plugin.js";
 import type { RedisSendCommandLike } from "./redis-instrumentation.js";
@@ -28,6 +29,12 @@ export const wevna = {
   },
   instrumentRedis(client: RedisClientLike): void {
     runtime.instrumentRedis(client);
+  },
+  // Publishes a winston logger's lines as log.record events, correlated to the
+  // request that wrote them. Not needed for pino, which is captured without
+  // any setup. Safe to call before or after start(), and more than once.
+  instrumentWinston(logger: WinstonLoggerLike): void {
+    runtime.instrumentWinston(logger);
   },
   // Registers a plugin — the supported way to teach Wevna about anything it
   // doesn't instrument itself (see plugin.ts). Call it anywhere in startup,
