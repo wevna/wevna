@@ -58,16 +58,27 @@ a deliberate N+1 in it — see
 | **The dashboard** | served from your process, on its own thread |
 | **SQLAlchemy** | sync and async engines, ORM and Core alike |
 | **redis-py** | sync and async clients |
+| **PyMongo** | `MongoClient` and `AsyncMongoClient` |
 | **Outgoing HTTP** | `httpx`, sync and async, with URL redaction |
 
 Install only what you use:
 
 ```bash
-pip install "wevna[sqlalchemy,redis,httpx]"
+pip install "wevna[sqlalchemy,redis,httpx,pymongo]"
 ```
 
 Each integration is an optional extra. Instrumentation for a library you don't
 use shouldn't make you install it.
+
+PyMongo takes its listeners when a client is created, so MongoDB is set up there
+rather than with an `instrument()` call:
+
+```python
+from pymongo import MongoClient
+from wevna.pymongo import WevnaCommandListener
+
+client = MongoClient(uri, event_listeners=[WevnaCommandListener()])
+```
 
 ### The dashboard is not readable by websites
 
@@ -84,6 +95,7 @@ chosen to be reachable. Same rules as the Node SDK.
 | --- | --- | --- |
 | SQLAlchemy | Statement text, duration, row count | **Bound parameters** |
 | redis-py | Command name, duration | **Arguments. Return values.** |
+| PyMongo | Operation, collection, database, duration, error name | **Filters. Documents. Results.** |
 | httpx | Method, sanitized URL, status, duration | **Headers. Bodies.** |
 | `logging` | Formatted message, level, logger | **`record.args`** |
 

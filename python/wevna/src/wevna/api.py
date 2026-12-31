@@ -29,6 +29,8 @@ class StartResult:
     A value rather than nothing, because the URL is the single most useful
     thing to have in hand — for printing, for a test to connect to, and for
     the case where port 0 was requested and the real port is only known now.
+
+    Both fields are empty when the dashboard could not start.
     """
 
     url: str
@@ -57,6 +59,10 @@ def start(
     Idempotent. Called twice — a reload, two entry points, a test fixture —
     it returns the existing session rather than starting a second server on a
     port already in use.
+
+    Never raises when the port is taken. It says so, captures nothing, and
+    returns an empty result: a debugging tool must not be the reason an
+    application fails to boot. Calling it again tries again.
     """
     target = runtime if runtime is not None else default_runtime()
 
@@ -67,13 +73,24 @@ def start(
             session_id=session.id if session is not None else "",
         )
 
+    was_running = target.is_running
     session = target.start_session()
 
     server = DashboardServer(host=host, port=port)
     # Subscribed before the server starts listening, so an event published
     # between the two cannot be missed.
-    target.subscribe(server.broadcaster.publish)
-    server.start()
+    unsubscribe = target.subscribe(server.broadcaster.publish)
+    if not server.start():
+        unsubscribe()
+        # Only a session this call began. A caller's own runtime may have had one.
+        if not was_running:
+            target.stop_session()
+        print(
+            f"Wevna did not start: could not listen on {host}:{port}. "
+            "Another process is probably using that port. With several workers, "
+            "only the first one gets the dashboard and the others are not captured."
+        )
+        return StartResult(url="", session_id="")
     _state.server = server
 
     if capture_logging:

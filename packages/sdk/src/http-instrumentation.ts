@@ -5,6 +5,7 @@ import type { CapturedEvent } from "@wevna/protocol";
 import { startCorrelation } from "./correlation-context.js";
 import { captureException } from "./exception-instrumentation.js";
 import { detectExpressEnrichment } from "./express-enrichment.js";
+import { sanitizeRequestUrl } from "./sanitize-request-url.js";
 
 export type PublishCapturedEvent = (event: CapturedEvent) => void;
 
@@ -99,6 +100,9 @@ export class HttpInstrumentation {
       // everything else from this same request.
       return startCorrelation(() => {
         const startedAt = performance.now();
+        // Read before the application runs: Express shortens req.url while a
+        // mounted router handles the request, and does not put it back.
+        const url = sanitizeRequestUrl(req.url ?? "");
 
         res.once("finish", () => {
           const durationMs = performance.now() - startedAt;
@@ -127,7 +131,7 @@ export class HttpInstrumentation {
               occurredAt,
               attributes: {
                 method: req.method ?? "",
-                url: req.url ?? "",
+                url,
                 statusCode: res.statusCode,
                 durationMs,
                 ...enrichment,

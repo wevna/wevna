@@ -36,6 +36,10 @@ Pass a pool, a connection, or a pool connection — anything from
 `mysql2/promise` with `query()` / `execute()`. The same object keeps working
 exactly as before.
 
+Instrumenting a pool also covers the connections you take from it with
+`pool.getConnection()`, so queries inside a transaction are captured. A
+connection taken before `instrument(pool)` was called is not.
+
 ## What it records
 
 | Attribute | Notes |
