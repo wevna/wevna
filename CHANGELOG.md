@@ -19,6 +19,13 @@ what each version number covers.
   `0.0.0.0`/`::` is treated as an explicit decision to be reachable and allows
   any host. **Affects every published `@wevna/sdk` version before this one.**
 
+- **Secrets in incoming URLs are hidden.** `http.request` events recorded the
+  query string as it arrived, so password-reset tokens and signed-URL
+  signatures reached the live stream and recording files. Values of parameters
+  that look sensitive are now replaced with `[redacted]`, by the same rules
+  `@wevna/plugin-fetch` uses for outgoing requests. Your handlers still see the
+  original URL.
+
 ### Added
 
 - **`@wevna/plugin-mysql`** (`0.1.0`) — MySQL / MariaDB queries through
@@ -45,6 +52,15 @@ what each version number covers.
 
 ### Fixed
 
+- **Routes in a mounted Express router were recorded without their mount point.**
+  With `app.use("/users", users)`, a request for `/users` was recorded as `/`, so
+  different routers' endpoints were mixed together in the endpoint ranking. The
+  route and the URL are now complete.
+- `@wevna/plugin-mysql` captures queries on connections from
+  `pool.getConnection()`. Queries inside a transaction used to be missing.
+- `@wevna/plugin-mongodb` reports a rejected write (a duplicate key, a failed
+  validation) as an error. MongoDB answers these with `ok: 1`, so they used to
+  look like successes.
 - Inspector stat grid keeps each label next to its own value; the timeline
   axis no longer overlaps its last two tick labels on narrow tracks. ([#54](https://github.com/wevna/wevna/issues/54))
 - The "dashboard assets not found" warning is now actually printed (it was
