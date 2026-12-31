@@ -161,3 +161,16 @@ export function computeTimelineAxisTicks(
     return { ms, leftPercent, label: formatAxisTickLabel(ms) };
   });
 }
+
+// Anchors each axis label to its tick rather than centering all of them, so
+// the first and last labels stay inside the track instead of clipping past
+// its edges.
+export function tickTransform(leftPercent: number): string {
+  if (leftPercent <= 0) {
+    return "translateX(0)";
+  }
+  if (leftPercent >= 100) {
+    return "translateX(-100%)";
+  }
+  return "translateX(-50%)";
+}

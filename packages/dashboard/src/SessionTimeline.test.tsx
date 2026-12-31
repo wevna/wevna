@@ -120,4 +120,26 @@ describe("SessionTimeline", () => {
 
     expect(document.querySelector(".session-timeline__duration")?.textContent).toBe("13ms");
   });
+
+  it("keeps the first and last axis labels inside the track, above the bars", () => {
+    const { container } = render(
+      <SessionTimeline
+        requests={[makeRequest({ startedAt: 0, endedAt: 100, durationMs: 100 })]}
+        selectedRequestId={undefined}
+        onSelectRequest={() => {}}
+        variant="expanded"
+      />,
+    );
+
+    const axis = container.querySelector(".session-timeline__axis") as HTMLElement;
+    const ticks = [...axis.querySelectorAll<HTMLElement>(".session-timeline__tick")];
+    expect(ticks.at(0)?.style.transform).toBe("translateX(0)");
+    expect(ticks.at(-1)?.style.transform).toBe("translateX(-100%)");
+    // The same three columns as a row, so the scale matches the bars.
+    expect([...axis.children].map((child) => child.className)).toEqual([
+      "session-timeline__axis-label",
+      "session-timeline__axis-track",
+      "session-timeline__axis-duration",
+    ]);
+  });
 });

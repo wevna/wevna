@@ -2,7 +2,7 @@ import type { RequestModel } from "@wevna/intelligence";
 import { useMemo, useState } from "react";
 import { getEventKindCategory } from "./event-kind-category.ts";
 import { computeSessionTimelineLayout, isErrorRequest } from "./session-timeline-layout.ts";
-import { computeTimelineAxisTicks } from "./timeline-layout.ts";
+import { computeTimelineAxisTicks, tickTransform } from "./timeline-layout.ts";
 
 export interface SessionTimelineProps {
   requests: readonly RequestModel[];
@@ -88,16 +88,25 @@ export function SessionTimeline({
         <p className="session-timeline__empty">Nothing recorded yet.</p>
       ) : (
         <>
+          {/* Laid out like a row (label, track, duration), so that each tick
+              sits above the point of the bars it measures. */}
           <div className="session-timeline__axis" aria-hidden="true">
-            {ticks.map((tick) => (
-              <span
-                key={tick.leftPercent}
-                className="session-timeline__tick"
-                style={{ left: `${tick.leftPercent}%` }}
-              >
-                {tick.label}
-              </span>
-            ))}
+            <span className="session-timeline__axis-label" />
+            <span className="session-timeline__axis-track">
+              {ticks.map((tick) => (
+                <span
+                  key={tick.leftPercent}
+                  className="session-timeline__tick"
+                  style={{
+                    left: `${tick.leftPercent}%`,
+                    transform: tickTransform(tick.leftPercent),
+                  }}
+                >
+                  {tick.label}
+                </span>
+              ))}
+            </span>
+            {variant === "expanded" ? <span className="session-timeline__axis-duration" /> : null}
           </div>
           <ul className="session-timeline__rows">
             {layout.rows.map((row) => {
