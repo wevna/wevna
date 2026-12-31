@@ -201,6 +201,10 @@ const redis = new Redis();
 wevna.instrumentRedis(redis);  // → redis.command events
 ```
 
+`instrumentRedis` also takes a client from the official `redis` package
+(v4, v5 or v6): `wevna.instrumentRedis(createClient())`. A `createClientPool()`
+pool works too. A `createCluster()` cluster is not observed yet.
+
 Everything you already do with `pool` / `redis` keeps working **identically**.
 Wevna wraps the method, times the call, and passes the result straight
 through. Order doesn't matter — before or after `start()`.
@@ -210,7 +214,7 @@ through. Order doesn't matter — before or after `start()`.
 | | Recorded | **Not** recorded |
 | --- | --- | --- |
 | PostgreSQL | Query text, duration, row count | Parameter **values** (`args[1]` is never read) |
-| Redis | Command name, duration | Command arguments or results |
+| Redis (`ioredis`, `redis`) | Command name, duration, size of a transaction or pipeline (`redis` only) | Command arguments or results |
 | `console.log` (Node) | The formatted message, as a string | The raw argument objects |
 | `logging` (Python) | The formatted message, level, logger name | `record.args` — the raw argument objects |
 | SQLAlchemy (Python) | Statement text, duration, row count | Bound **parameters** |
@@ -406,7 +410,7 @@ everything immediately rather than an empty screen.
 | `wevna.start(options?)` | Starts the runtime and dashboard. Idempotent. |
 | `wevna.stop()` | Stops everything, tears down plugins, finalizes any recording. |
 | `wevna.instrumentPg(client)` | Observe a `pg` Pool/Client. Safe to call twice. |
-| `wevna.instrumentRedis(client)` | Observe an `ioredis` client. |
+| `wevna.instrumentRedis(client)` | Observe an `ioredis` or `redis` client. Safe to call twice. |
 | `wevna.use(plugin)` | Register a plugin. **Never throws.** |
 | `wevna.plugins` | Every registered plugin and its status. |
 | `wevna.pluginsSettled()` | Resolves once no plugin setup is in flight. |

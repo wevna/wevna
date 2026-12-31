@@ -15,7 +15,7 @@ import type { PgQueryable } from "./pg-instrumentation.js";
 import { createPgPlugin } from "./pg-plugin.js";
 import type { PluginDescriptor, WevnaPlugin } from "./plugin.js";
 import { PluginManager } from "./plugin-manager.js";
-import type { RedisSendCommandLike } from "./redis-instrumentation.js";
+import type { RedisClientLike } from "./redis-instrumentation.js";
 import { createRedisPlugin } from "./redis-plugin.js";
 import { createSession, stopSession } from "./session.js";
 import { SessionRecorder } from "./session-recorder.js";
@@ -233,7 +233,7 @@ export class Runtime {
 
   // Wraps an ioredis client's sendCommand() to publish redis.command
   // events. Same safety guarantees as instrumentPg().
-  instrumentRedis(client: RedisSendCommandLike): void {
+  instrumentRedis(client: RedisClientLike): void {
     this.#redisPlugin.instrument(client);
   }
 

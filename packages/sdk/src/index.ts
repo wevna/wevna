@@ -2,6 +2,8 @@ import type { PgQueryable } from "./pg-instrumentation.js";
 import type { PluginDescriptor, WevnaPlugin } from "./plugin.js";
 import type { RedisSendCommandLike } from "./redis-instrumentation.js";
 import { runtime } from "./shared-runtime.js";
+import type { RedisClientLike } from "./redis-instrumentation.js";
+import { Runtime } from "./runtime.js";
 import type { WevnaStartOptions } from "./start-options.js";
 
 // A single shared Runtime instance is intentional: Wevna mirrors tools like
@@ -24,7 +26,7 @@ export const wevna = {
   instrumentPg(queryable: PgQueryable): void {
     runtime.instrumentPg(queryable);
   },
-  instrumentRedis(client: RedisSendCommandLike): void {
+  instrumentRedis(client: RedisClientLike): void {
     runtime.instrumentRedis(client);
   },
   // Registers a plugin — the supported way to teach Wevna about anything it

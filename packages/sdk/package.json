@@ -59,6 +59,9 @@
     "pg": "^8.22.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
+    "redis": "^6.4.0",
+    "redis-v4": "npm:redis@^4.7.1",
+    "redis-v5": "npm:redis@^5.12.5",
     "tsup": "^8.5.1",
     "typescript": "^7.0.2",
     "vitest": "^4.1.10"
