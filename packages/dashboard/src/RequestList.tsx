@@ -1,10 +1,11 @@
 import type { RequestModel } from "@wevna/intelligence";
 import { memo } from "react";
-import { formatEventCount, formatRequestDuration } from "./request-format.ts";
+import { formatEventCount, formatRequestDuration, formatResult } from "./request-format.ts";
 import { isErrorRequest } from "./session-timeline-layout.ts";
 
 export interface RequestListProps {
   requests: readonly RequestModel[];
+  emptyMessage?: string | undefined;
   selectedRequestId: string | undefined;
   onSelectRequest: (id: string) => void;
 }
@@ -32,7 +33,7 @@ const RequestRow = memo(function RequestRow({ request, selected, onSelect }: Req
         </span>
         <span className="request-row__method">{request.method ?? "—"}</span>
         <span className="request-row__route">{request.route ?? "—"}</span>
-        <span className="request-row__status-code">{request.statusCode ?? "—"}</span>
+        <span className="request-row__status-code">{formatResult(request)}</span>
         <span className="request-row__duration">{formatRequestDuration(request.durationMs)}</span>
         <span className="request-row__count">{formatEventCount(request.events.length)}</span>
       </button>
@@ -46,9 +47,14 @@ const RequestRow = memo(function RequestRow({ request, selected, onSelect }: Req
 // RequestInspector — see RequestInspector.tsx — which is the one place
 // that renders a request's WaterfallTimeline and event list, so neither
 // gets duplicated between the two components.
-export function RequestList({ requests, selectedRequestId, onSelectRequest }: RequestListProps) {
+export function RequestList({
+  requests,
+  emptyMessage = "No requests yet.",
+  selectedRequestId,
+  onSelectRequest,
+}: RequestListProps) {
   if (requests.length === 0) {
-    return <p className="request-list__empty">No requests yet.</p>;
+    return <p className="request-list__empty">{emptyMessage}</p>;
   }
 
   return (

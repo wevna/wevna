@@ -24,7 +24,8 @@ export interface HttpEnrichment {
 
 type ServerEmit = typeof http.Server.prototype.emit;
 
-const ENRICHMENT = Symbol("wevna.http.enrichment");
+// Symbol.for, so that it is the same symbol in every copy of this module.
+const ENRICHMENT = Symbol.for("wevna.http.enrichment");
 
 interface EnrichableRequest extends http.IncomingMessage {
   [ENRICHMENT]?: HttpEnrichment;

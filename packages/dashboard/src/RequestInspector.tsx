@@ -1,4 +1,4 @@
-import type { RequestModel } from "@wevna/intelligence";
+import { isContainerKind, type RequestModel } from "@wevna/intelligence";
 import { useState } from "react";
 import { CompareSection } from "./CompareSection.tsx";
 import { EventDetails } from "./EventDetails.tsx";
@@ -57,7 +57,7 @@ export function RequestInspector({
 
   const primaryEvent =
     request.events.find((event) => event.payload.id === selectedEventId) ??
-    request.events.find((event) => event.payload.kind === "http.request") ??
+    request.events.find((event) => isContainerKind(event.payload.kind)) ??
     request.events[0];
   const primaryEntry = request.timeline.find(
     (entry) => entry.event.payload.id === primaryEvent?.payload.id,
@@ -96,8 +96,8 @@ export function RequestInspector({
             <dd data-status={request.status}>{request.status}</dd>
           </div>
           <div>
-            <dt>Status Code</dt>
-            <dd>{request.statusCode ?? "—"}</dd>
+            <dt>{request.outcome ? "Outcome" : "Status Code"}</dt>
+            <dd>{request.outcome ?? request.statusCode ?? "—"}</dd>
           </div>
           <div>
             <dt>Duration</dt>

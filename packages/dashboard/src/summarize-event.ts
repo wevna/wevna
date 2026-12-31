@@ -13,12 +13,12 @@ const NOTABLE_LOG_LEVELS = new Set(["WARNING", "WARN", "ERROR", "CRITICAL", "FAT
 export function summarizeEvent(event: CapturedEvent): string {
   const message = typeof event.attributes.message === "string" ? event.attributes.message : "";
 
-  // console.log from the Node SDK and log.record from the Python SDK are the
+  // console.* from the Node SDK and log.record from the Python SDK are the
   // same thing wearing the name its language actually uses. They are kept as
   // separate kinds rather than normalised to one because Python's carries a
-  // level and a logger name that console.log has no equivalent for, and
+  // level and a logger name that console.* has no equivalent for, and
   // flattening them would throw that away at the producer.
-  if (event.kind === "console.log" && message) {
+  if (event.kind.startsWith("console.") && message) {
     return message;
   }
 

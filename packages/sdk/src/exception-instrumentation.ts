@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { CapturedEvent } from "@wevna/protocol";
 import { withoutQuotedArguments } from "./instrumentation-error.js";
+import { shared } from "./shared-state.js";
 
 export type PublishCapturedEvent = (event: CapturedEvent) => void;
 
@@ -39,10 +40,10 @@ function describeError(error: unknown): {
 // files it re-exports. A no-op before Runtime has started or after it's
 // stopped, matching instrumentPg/instrumentRedis's safety guarantee: a
 // real error must never throw just because Wevna isn't running.
-let activeInstrumentation: ExceptionInstrumentation | undefined;
+const active = shared<{ instrumentation?: ExceptionInstrumentation }>("exceptions", () => ({}));
 
 export function captureException(error: unknown, extra?: Record<string, unknown>): void {
-  activeInstrumentation?.capture(error, extra);
+  active.instrumentation?.capture(error, extra);
 }
 
 // Wevna's exception producer. Unlike console/HTTP, most exceptions can't be
@@ -121,7 +122,7 @@ export class ExceptionInstrumentation {
     process.on("unhandledRejection", onUnhandledRejection);
     this.#onUncaughtException = onUncaughtException;
     this.#onUnhandledRejection = onUnhandledRejection;
-    activeInstrumentation = this;
+    active.instrumentation = this;
   }
 
   stop(): void {
@@ -133,8 +134,8 @@ export class ExceptionInstrumentation {
       process.off("unhandledRejection", this.#onUnhandledRejection);
       this.#onUnhandledRejection = undefined;
     }
-    if (activeInstrumentation === this) {
-      activeInstrumentation = undefined;
+    if (active.instrumentation === this) {
+      active.instrumentation = undefined;
     }
   }
 

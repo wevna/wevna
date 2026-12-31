@@ -8,10 +8,22 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./register": {
+      "types": "./dist/register.d.ts",
+      "import": "./dist/register.js"
     }
+  },
+  "bin": {
+    "wevna": "./dist/cli.js"
   },
   "files": [
     "dist",
@@ -22,7 +34,7 @@
     "!dist/tsconfig.tsbuildinfo"
   ],
   "scripts": {
-    "build": "tsup && tsc --build && node ../../scripts/copy-dashboard-assets.mjs dist/dashboard && node ../../scripts/copy-root-readme.mjs",
+    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsup && tsc --build && node ../../scripts/copy-dashboard-assets.mjs dist/dashboard && node ../../scripts/copy-root-readme.mjs && node ../../scripts/finish-package.mjs",
     "dev": "tsup --watch",
     "check": "tsc --build",
     "test": "vitest run",
@@ -36,17 +48,32 @@
     "fastify-plugin": "^6.0.0"
   },
   "devDependencies": {
+    "@nestjs/common": "^11.2.16",
+    "@hono/node-server": "^2.2.0",
+    "@koa/router": "^16.0.0",
     "@types/express": "^5.0.6",
+    "@types/koa": "^3.0.6",
     "@types/node": "^26.1.2",
     "@types/pg": "^8.20.0",
     "@wevna/dashboard": "workspace:*",
     "@wevna/server": "workspace:*",
     "express": "^5.2.1",
+    "hono": "^5.0.6",
+    "hono-v4": "npm:hono@^4.13.28",
     "ioredis": "^5.11.1",
+    "koa": "^3.3.1",
     "pg": "^8.22.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "redis": "^6.4.0",
+    "redis-v4": "npm:redis@^4.7.1",
+    "redis-v5": "npm:redis@^5.12.5",
+    "pino": "^10.4.0",
     "tsup": "^8.5.1",
     "typescript": "^7.0.2",
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.10",
+    "winston": "^3.19.0",
+    "winston-transport": "^4.9.0"
   },
   "license": "MIT",
   "author": "Boluwatife Ajayi",

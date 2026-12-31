@@ -5,12 +5,12 @@ import {
   type PluginSetupResult,
   type WevnaPlugin,
 } from "./plugin.js";
-import { RedisInstrumentation, type RedisSendCommandLike } from "./redis-instrumentation.js";
+import { type RedisClientLike, RedisInstrumentation } from "./redis-instrumentation.js";
 
 // See PgPlugin: instrument() is this plugin's own configuration surface, not
 // part of WevnaPlugin.
 export interface RedisPlugin extends WevnaPlugin {
-  instrument(client: RedisSendCommandLike): void;
+  instrument(client: RedisClientLike): void;
 }
 
 // ioredis instrumentation, expressed as a plugin — same rationale as
@@ -37,7 +37,7 @@ export function createRedisPlugin(): RedisPlugin {
       };
     },
 
-    instrument(client: RedisSendCommandLike): void {
+    instrument(client: RedisClientLike): void {
       instrumentation.instrument(client);
     },
   };

@@ -32,6 +32,38 @@ what each version number covers.
 
 ### Added
 
+- **Start Wevna without changing your code:**
+  `node --import @wevna/sdk/register app.js`. `WEVNA_PORT`, `WEVNA_HOST` and
+  `WEVNA_RECORD` configure it. Requests, console output and exceptions are
+  captured; a database client still has to be handed over with
+  `instrumentPg()` and the like. If Wevna can't start, your app runs without it.
+- **`npx @wevna/sdk open session.jsonl`** opens a recording in the dashboard.
+- **The official `redis` package.** `wevna.instrumentRedis()` now takes a client
+  from `redis` (v4, v5 and v6), or a client pool, as well as one from `ioredis`.
+  Before, it recorded nothing for one. A transaction or pipeline is recorded as one `multi` or
+  `pipeline` operation with its size. `new Redis(url)` from `ioredis` also
+  type-checks now.
+- **`@wevna/plugin-fetch` sees axios, got and anything else on `node:http`.** It
+  only saw the global `fetch`. Same events, same URL redaction, same
+  `ignoreHosts`; nothing to change in your code.
+- **`console.info`, `warn`, `error` and `debug` are captured**, each as its own
+  kind (`console.error`, …). Only `console.log` was. Wevna's own `[wevna]`
+  messages are left out.
+- **Logs from pino and winston**, as `log.record` events under the request that
+  wrote them. pino 9.10+ (and so Fastify's own logger) needs no setup; for
+  winston, call `wevna.instrumentWinston(logger)`. Only the message, level,
+  logger name and an error's type and message are recorded, never other fields.
+- **Background jobs.** Wrap a BullMQ or Bull processor with
+  `wevna.wrapJobProcessor()`, or run anything else with `wevna.runJob(name, fn)`,
+  and each job gets a row beside your requests: what it did, how long it took,
+  and whether it completed, failed or was postponed. Payloads and results are
+  never recorded. `examples/bullmq` is now a worker you can run.
+- **Hono and Koa.** `wevnaHonoEnrichment(matchedRoutes)` and
+  `wevnaKoaEnrichment` add the route pattern to each request and capture what
+  your handlers throw. An answer sent by throwing, such as a 401, is not
+  recorded as an exception.
+- **Filter the request list** by method, route or status, or to only the failed
+  or slow ones. `J`/`K` move through what is listed.
 - **`@wevna/plugin-mysql`** (`0.1.0`) — MySQL / MariaDB queries through
   `mysql2/promise`, as `sql.query` events, so N+1 detection and SQL timing
   work unchanged. Parameter values are never read.
@@ -70,6 +102,20 @@ what each version number covers.
 
 ### Fixed
 
+- An application that loads the SDK with both `import` and `require` gets one
+  Wevna, not two that compete for the port.
+- **`require("@wevna/sdk")` works.** It failed with
+  `ERR_PACKAGE_PATH_NOT_EXPORTED` in every CommonJS project, which includes a
+  default NestJS one. The plugins and `@wevna/protocol` can be loaded with
+  `require` now too. **Affects every published version before this one.**
+- `app.useGlobalInterceptors(new WevnaNestInterceptor())` compiles. TypeScript
+  rejected it, although it worked when run.
+- **A failed `ioredis` command that nobody handled was hidden** once the client
+  was instrumented. Node now reports it as an unhandled rejection again, exactly
+  as it does without Wevna.
+- An `ioredis` command sent before the connection was ready, or sent again after
+  the connection dropped, was recorded twice.
+- The route stays readable in the request list when the pane is narrow.
 - **Routes in a mounted Express router were recorded without their mount point.**
   With `app.use("/users", users)`, a request for `/users` was recorded as `/`, so
   different routers' endpoints were mixed together in the endpoint ranking. The

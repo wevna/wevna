@@ -4,7 +4,7 @@ export interface EndpointStats {
   method: string;
   route: string;
   requestCount: number;
-  // statusCode >= 500 — a 4xx is the caller's fault, not the endpoint
+  // A failed job, or statusCode >= 500 — a 4xx is the caller's fault, not the endpoint
   // misbehaving, so it isn't counted here. Matches nothing else in the
   // repo (there's no prior "what counts as failed" definition to stay
   // consistent with) — a judgement call, not a derived fact.
@@ -52,7 +52,10 @@ export function aggregateEndpointStats(
       errorCount: 0,
     };
     bucket.durationsMs.push(request.durationMs);
-    if (request.statusCode !== undefined && request.statusCode >= 500) {
+    if (
+      request.outcome === "failed" ||
+      (request.statusCode !== undefined && request.statusCode >= 500)
+    ) {
       bucket.errorCount += 1;
     }
     byEndpoint.set(key, bucket);

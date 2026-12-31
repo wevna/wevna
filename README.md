@@ -114,6 +114,12 @@ import { wevna } from "@wevna/sdk";
 await wevna.start();
 ```
 
+Or change nothing, and start your app with it (Node.js):
+
+```bash
+node --import @wevna/sdk/register app.js
+```
+
 ```python
 # Python — FastAPI, Starlette, or anything ASGI
 import wevna
@@ -127,7 +133,7 @@ instrument_sqlalchemy(engine)
 
 That's it. Open **`http://localhost:4123`** and hit an endpoint.
 
-You now get every `console.log`, every HTTP request your app serves (method,
+You now get every console message, every HTTP request your app serves (method,
 route, status, duration), and every uncaught exception — all **correlated**,
 so events from one request are grouped under that request automatically.
 
@@ -195,17 +201,31 @@ const redis = new Redis();
 wevna.instrumentRedis(redis);  // → redis.command events
 ```
 
+`instrumentRedis` also takes a client from the official `redis` package
+(v4, v5 or v6): `wevna.instrumentRedis(createClient())`. A `createClientPool()`
+pool works too. A `createCluster()` cluster is not observed yet.
+
 Everything you already do with `pool` / `redis` keeps working **identically**.
 Wevna wraps the method, times the call, and passes the result straight
 through. Order doesn't matter — before or after `start()`.
+
+### Logs from pino and winston
+
+pino (9.10 or later) needs no setup, and neither does Fastify's built-in logger,
+which is pino. Hand a winston logger over once:
+
+```ts
+wevna.instrumentWinston(logger);  // → log.record events
+```
 
 ### What gets recorded, and what doesn't
 
 | | Recorded | **Not** recorded |
 | --- | --- | --- |
 | PostgreSQL | Query text, duration, row count | Parameter **values** (`args[1]` is never read) |
-| Redis | Command name, duration | Command arguments or results |
-| `console.log` (Node) | The formatted message, as a string | The raw argument objects |
+| Redis (`ioredis`, `redis`) | Command name, duration, size of a transaction or pipeline (`redis` only) | Command arguments or results |
+| `console.log`, `info`, `warn`, `error`, `debug` (Node) | The formatted message, as a string | The raw argument objects |
+| pino, winston (Node) | The formatted message, level, logger name; pino errors' type and message | Every other field logged with the message |
 | `logging` (Python) | The formatted message, level, logger name | `record.args` — the raw argument objects |
 | SQLAlchemy (Python) | Statement text, duration, row count | Bound **parameters** |
 | redis-py (Python) | Command name, duration | Arguments and return values |
@@ -216,7 +236,7 @@ Redis arguments are never captured because commands routinely carry the value
 inline (`SET session:abc <token>`) — unlike parameterized SQL, there's no safe
 subset to keep.
 
-`console.log` is captured the way it prints: arguments go through
+The console is captured the way it prints: arguments go through
 `util.format` and only the resulting string is kept. Log something live and
 deeply connected — `console.log(req)` — and you get the same line you saw in
 your terminal, with nothing hanging off it.
@@ -240,7 +260,8 @@ wevna.use(createFetchPlugin());
 await wevna.start();
 ```
 
-Every `fetch()` now appears in the waterfall of the request that triggered it.
+Every `fetch()` now appears in the waterfall of the request that triggered it,
+and so does every call made through `node:http`: axios, got, and most vendor SDKs.
 
 ```ts
 // Keep a chatty internal dependency out of the stream:
@@ -254,6 +275,25 @@ See [the plugin's README](packages/plugin-fetch/README.md) for the exact rules
 
 ---
 
+## Background jobs
+
+Work that no request started gets its own row in the dashboard, with everything
+it did grouped under it.
+
+```ts
+// BullMQ, or Bull with a promise-returning processor:
+new Worker("emails", wevna.wrapJobProcessor(async (job) => { ... }));
+
+// Anything else: a cron task, a message consumer, a script.
+await wevna.runJob("nightly-cleanup", async () => { ... });
+```
+
+A failed job is marked like a failed request, with its exception inside. A job's
+payload and result are **never** recorded.
+See [examples/bullmq](examples/bullmq/README.md) for one you can run.
+
+---
+
 ## Framework setup
 
 | Framework | What you need to do |
@@ -261,6 +301,8 @@ See [the plugin's README](packages/plugin-fetch/README.md) for the exact rules
 | **Express** | Nothing. Route and handler enrichment is automatic. |
 | **Fastify** | Register one plugin for route names. |
 | **NestJS** | Register one interceptor for route/handler names. |
+| **Hono** | Add one middleware for route names and errors. |
+| **Koa** | Add one middleware for route names and errors. |
 
 HTTP capture itself is framework-agnostic and needs no wiring — these only add
 richer route/handler attributes.
@@ -313,6 +355,29 @@ app.useGlobalInterceptors(new WevnaNestInterceptor());
 
 </details>
 
+<details>
+<summary><b>Hono</b> (on Node.js, with <code>@hono/node-server</code>)</summary>
+
+```ts
+import { matchedRoutes } from "hono/route";  // Hono 4.8 or later
+import { wevnaHonoEnrichment } from "@wevna/sdk";
+
+app.use(wevnaHonoEnrichment(matchedRoutes));  // before your routes
+```
+
+</details>
+
+<details>
+<summary><b>Koa</b> (route names need <code>@koa/router</code>)</summary>
+
+```ts
+import { wevnaKoaEnrichment } from "@wevna/sdk";
+
+app.use(wevnaKoaEnrichment);  // before anything else
+```
+
+</details>
+
 ---
 
 ## Insights
@@ -360,6 +425,12 @@ recording cut short by a crash is still valid up to its last complete line.
 
 Open it later, with no running application:
 
+```bash
+npx @wevna/sdk open session.jsonl
+```
+
+or from code:
+
 ```ts
 import { openRecording } from "@wevna/sdk";
 
@@ -394,7 +465,11 @@ everything immediately rather than an empty screen.
 | `wevna.start(options?)` | Starts the runtime and dashboard. Idempotent. |
 | `wevna.stop()` | Stops everything, tears down plugins, finalizes any recording. |
 | `wevna.instrumentPg(client)` | Observe a `pg` Pool/Client. Safe to call twice. |
+| `wevna.instrumentRedis(client)` | Observe an `ioredis` or `redis` client. Safe to call twice. |
 | `wevna.instrumentRedis(client)` | Observe an `ioredis` client. |
+| `wevna.instrumentWinston(logger)` | Capture a `winston` logger's lines. Safe to call twice. |
+| `wevna.wrapJobProcessor(fn)` | Wrap a queue processor so each job is captured. |
+| `wevna.runJob(name, fn)` | Run `fn` as a job of its own. Returns what `fn` returns. |
 | `wevna.use(plugin)` | Register a plugin. **Never throws.** |
 | `wevna.plugins` | Every registered plugin and its status. |
 | `wevna.pluginsSettled()` | Resolves once no plugin setup is in flight. |
@@ -483,7 +558,8 @@ calls pass through unobserved rather than being guessed at.
 <details>
 <summary>Port 4123 is already in use</summary>
 
-`await wevna.start({ port: 0 })` lets the OS pick a free port.
+`await wevna.start({ port: 0 })` lets the OS pick a free port. With
+`--import @wevna/sdk/register`, set `WEVNA_PORT=0`.
 
 </details>
 

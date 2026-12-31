@@ -11,11 +11,13 @@ import * as correlationContext from "./correlation-context.js";
 import { EventBus } from "./event-bus.js";
 import { ExceptionInstrumentation } from "./exception-instrumentation.js";
 import { HttpInstrumentation } from "./http-instrumentation.js";
+import { JobInstrumentation } from "./job-instrumentation.js";
+import { LogInstrumentation, type WinstonLoggerLike } from "./log-instrumentation.js";
 import type { PgQueryable } from "./pg-instrumentation.js";
 import { createPgPlugin } from "./pg-plugin.js";
 import type { PluginDescriptor, WevnaPlugin } from "./plugin.js";
 import { PluginManager } from "./plugin-manager.js";
-import type { RedisSendCommandLike } from "./redis-instrumentation.js";
+import type { RedisClientLike } from "./redis-instrumentation.js";
 import { createRedisPlugin } from "./redis-plugin.js";
 import { createSession, stopSession } from "./session.js";
 import { SessionRecorder } from "./session-recorder.js";
@@ -30,6 +32,13 @@ import type { WevnaStartOptions } from "./start-options.js";
 // correlation context exist so far. Future milestones attach to Runtime,
 // not to the SDK.
 export type RuntimeState = "stopped" | "starting" | "running" | "stopping";
+
+// Internal-only: how a runtime the application did not start itself behaves.
+export interface ProcessOptions {
+  // Whether the dashboard's server keeps the process running once everything
+  // else has finished. It does by default, like any server.
+  keepProcessAlive?: boolean;
+}
 
 export class Runtime {
   #state: RuntimeState = "stopped";
@@ -49,7 +58,15 @@ export class Runtime {
   // publish() (below) is what turns that into an Envelope. Instrumentation
   // owns observation; Runtime just wires it to the publisher.
   readonly #consoleInstrumentation = new ConsoleInstrumentation((event) => this.publish(event));
+  readonly #logInstrumentation = new LogInstrumentation((event) => this.publish(event));
   readonly #httpInstrumentation = new HttpInstrumentation((event) => this.publish(event));
+  // Not started or stopped: it only acts when the application calls it, which
+  // may be before start() or after stop().
+  readonly #jobInstrumentation = new JobInstrumentation((event) => {
+    if (this.isRunning) {
+      this.publish(event);
+    }
+  });
   // Registers process-level 'uncaughtException'/'unhandledRejection'
   // listeners once running — see exception-instrumentation.ts for why
   // those, plus the minimal Express/Fastify hooks, are the two coverage
@@ -226,8 +243,25 @@ export class Runtime {
 
   // Wraps an ioredis client's sendCommand() to publish redis.command
   // events. Same safety guarantees as instrumentPg().
-  instrumentRedis(client: RedisSendCommandLike): void {
+  instrumentRedis(client: RedisClientLike): void {
     this.#redisPlugin.instrument(client);
+  }
+
+  // Publishes a winston logger's lines as log.record events. Same safety
+  // guarantees as instrumentPg().
+  instrumentWinston(logger: WinstonLoggerLike): void {
+    this.#logInstrumentation.instrumentWinston(logger);
+  }
+
+  // Runs fn as a job of its own and publishes a job.run event when it ends.
+  runJob<T>(name: string, fn: () => T): T {
+    return this.#jobInstrumentation.runJob(name, fn);
+  }
+
+  // Wraps a queue processor so that each job it is given runs as above.
+  // biome-ignore lint/suspicious/noExplicitAny: has to accept any processor's parameters
+  wrapJobProcessor<F extends (...args: any[]) => unknown>(processor: F): F {
+    return this.#jobInstrumentation.wrapJobProcessor(processor);
   }
 
   // Starts recording the live protocol stream to filePath as it's
@@ -274,12 +308,12 @@ export class Runtime {
     }
   }
 
-  async start(options?: WevnaStartOptions): Promise<void> {
+  async start(options?: WevnaStartOptions, process?: ProcessOptions): Promise<void> {
     if (this.#state === "running") {
       return;
     }
     if (!this.#startPromise) {
-      this.#startPromise = this.#performStart(options);
+      this.#startPromise = this.#performStart(options, process);
     }
 
     try {
@@ -289,7 +323,7 @@ export class Runtime {
     }
   }
 
-  async #performStart(options?: WevnaStartOptions): Promise<void> {
+  async #performStart(options?: WevnaStartOptions, process?: ProcessOptions): Promise<void> {
     this.#state = "starting";
     console.log("Starting Wevna...");
 
@@ -314,6 +348,13 @@ export class Runtime {
       throw error;
     }
 
+    if (process?.keepProcessAlive === false) {
+      const { server } = this.#server.app;
+      server.unref();
+      // An open dashboard is a connection, which would keep it alive as well.
+      server.on("connection", (socket) => socket.unref());
+    }
+
     this.#state = "running";
     console.log(`Wevna running at ${this.#server.url}`);
 
@@ -323,6 +364,7 @@ export class Runtime {
     // inside the server, which subscribes to #eventBus itself (passed in
     // above) — Runtime stays unaware of WebSockets.
     this.#consoleInstrumentation.start();
+    this.#logInstrumentation.start();
     // The dashboard's own server is excluded so its asset/health/WS-upgrade
     // traffic never shows up as a captured event — only the developer's
     // own HTTP servers are observed.
@@ -349,6 +391,7 @@ export class Runtime {
     // built-in producers they may have relied on are still live.
     await this.#pluginManager.stopAll();
     this.#consoleInstrumentation.stop();
+    this.#logInstrumentation.stop();
     this.#httpInstrumentation.stop();
     this.#exceptionInstrumentation.stop();
     // Finalizes (footer + flush + close) any recording still in progress,

@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 import type { Correlation } from "@wevna/protocol";
+import { shared } from "./shared-state.js";
 
 // A single, module-level store: correlation tracks the active async
 // execution flow, not per-Runtime-instance state, so one shared
@@ -11,7 +12,7 @@ import type { Correlation } from "@wevna/protocol";
 // Everything else (Runtime, instrumentation) goes through the three
 // functions below, so nothing needs to understand async_hooks to
 // participate in correlation.
-const storage = new AsyncLocalStorage<Correlation>();
+const storage = shared("correlation", () => new AsyncLocalStorage<Correlation>());
 
 // The correlation active for the currently-executing async flow, if any.
 // Runtime.publish() calls this for every event so producers never need to

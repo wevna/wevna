@@ -1,5 +1,6 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
+import type { NestInterceptor } from "@nestjs/common";
 import type { CapturedEvent } from "@wevna/protocol";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HttpInstrumentation } from "./http-instrumentation.js";
@@ -20,6 +21,13 @@ function makeNext(returnValue: unknown = "handled"): NestCallHandlerLike {
 }
 
 describe("WevnaNestInterceptor", () => {
+  it("is accepted where Nest wants an interceptor", () => {
+    // A compile-time check: tsc fails here if the types drift apart.
+    const interceptor: NestInterceptor = new WevnaNestInterceptor();
+
+    expect(interceptor.intercept).toBeTypeOf("function");
+  });
+
   it("calls through to next.handle() and returns its result", () => {
     const interceptor = new WevnaNestInterceptor();
     const next = makeNext("result");

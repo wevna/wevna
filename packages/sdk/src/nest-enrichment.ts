@@ -11,8 +11,10 @@ export interface NestExecutionContextLike {
   getHandler(): { name: string };
 }
 
-export interface NestCallHandlerLike {
-  handle(): unknown;
+// Generic in what it returns, which for Nest is an Observable: an interceptor
+// typed as returning `unknown` is not one that useGlobalInterceptors() accepts.
+export interface NestCallHandlerLike<T = unknown> {
+  handle(): T;
 }
 
 function getRawRequest(request: unknown): http.IncomingMessage | undefined {
@@ -36,7 +38,7 @@ function getRawRequest(request: unknown): http.IncomingMessage | undefined {
 // request: if the shape doesn't match what's expected, enrichment is
 // silently skipped and the base HTTP event still publishes.
 export class WevnaNestInterceptor {
-  intercept(context: NestExecutionContextLike, next: NestCallHandlerLike): unknown {
+  intercept<T>(context: NestExecutionContextLike, next: NestCallHandlerLike<T>): T {
     try {
       const raw = getRawRequest(context.switchToHttp().getRequest());
       if (raw) {

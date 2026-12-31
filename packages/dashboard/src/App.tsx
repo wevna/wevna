@@ -13,9 +13,11 @@ import { adjacentRequestId } from "./keyboard-shortcuts.ts";
 import { PaneDivider } from "./PaneDivider.tsx";
 import { ReplayBookmarks } from "./ReplayBookmarks.tsx";
 import { ReplayControls } from "./ReplayControls.tsx";
+import { RequestFilterControls } from "./RequestFilterControls.tsx";
 import { RequestInspector } from "./RequestInspector.tsx";
 import { RequestList } from "./RequestList.tsx";
-import { formatEventCount } from "./request-format.ts";
+import { filterRequests, NO_REQUEST_FILTER } from "./request-filter.ts";
+import { formatRequestCount } from "./request-format.ts";
 import { SessionTimeline } from "./SessionTimeline.tsx";
 import { ShortcutsHelp } from "./ShortcutsHelp.tsx";
 import { useBookmarks } from "./use-bookmarks.ts";
@@ -31,6 +33,7 @@ import { useTimeline } from "./use-timeline.ts";
 function App() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [requestFilter, setRequestFilter] = useState(NO_REQUEST_FILTER);
   const { events, requests, clearRequests, sessionMode, replay } = useEventSource();
   const { selectedId, select } = useSelection();
   // Selection resolves against the full live list, not the
@@ -42,6 +45,9 @@ function App() {
   const { query, kind, availableKinds, filteredEvents, setQuery, setKind } =
     useEventFilter(visibleEvents);
   const { selectedRequestId, selectRequest, clearRequestSelection } = useRequestSelection();
+  // Only the list is narrowed. The timelines keep every request, since what a
+  // failure overlapped with is part of the story.
+  const listedRequests = filterRequests(requests, requestFilter);
   // Resolves against the current requests list every render, same as
   // selectedEvent above — a request whose model object hasn't changed
   // (see request-store.ts) is the same reference, so this doesn't defeat
@@ -109,7 +115,7 @@ function App() {
       case "next-request":
       case "previous-request": {
         const id = adjacentRequestId(
-          requests,
+          listedRequests,
           selectedRequestId,
           action === "next-request" ? "next" : "previous",
         );
@@ -166,7 +172,7 @@ function App() {
     ...requests.map((request) => ({
       id: `request:${request.id}`,
       label: [request.method, request.route].filter(Boolean).join(" ") || request.correlationId,
-      hint: String(request.statusCode ?? request.status),
+      hint: String(request.statusCode ?? request.outcome ?? request.status),
       run: () => selectRequest(request.id),
     })),
     { id: "theme", label: "Toggle light / dark theme", run: toggleTheme },
@@ -251,16 +257,22 @@ function App() {
       <section className="dashboard-grid" style={paneStyle}>
         <div className="dashboard-pane dashboard-pane--events">
           <div className="dashboard-pane__heading">
-            <h2>Events</h2>
-            <span className="dashboard-pane__count">{formatEventCount(requests.length)}</span>
+            <h2>Requests</h2>
+            <span className="dashboard-pane__count">
+              {formatRequestCount(listedRequests.length, requests.length)}
+            </span>
             {clearRequests ? (
               <button type="button" className="btn btn-ghost" onClick={handleClearRequests}>
                 Clear requests
               </button>
             ) : null}
           </div>
+          {requests.length > 0 ? (
+            <RequestFilterControls filter={requestFilter} onChange={setRequestFilter} />
+          ) : null}
           <RequestList
-            requests={requests}
+            requests={listedRequests}
+            emptyMessage={requests.length > 0 ? "No request matches this filter." : undefined}
             selectedRequestId={selectedRequestId}
             onSelectRequest={selectRequest}
           />
