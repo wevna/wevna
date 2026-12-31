@@ -224,7 +224,6 @@ wevna.instrumentWinston(logger);  // → log.record events
 | --- | --- | --- |
 | PostgreSQL | Query text, duration, row count | Parameter **values** (`args[1]` is never read) |
 | Redis (`ioredis`, `redis`) | Command name, duration, size of a transaction or pipeline (`redis` only) | Command arguments or results |
-| `console.log` (Node) | The formatted message, as a string | The raw argument objects |
 | `console.log`, `info`, `warn`, `error`, `debug` (Node) | The formatted message, as a string | The raw argument objects |
 | pino, winston (Node) | The formatted message, level, logger name; pino errors' type and message | Every other field logged with the message |
 | `logging` (Python) | The formatted message, level, logger name | `record.args` — the raw argument objects |
