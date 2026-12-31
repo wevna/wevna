@@ -5,6 +5,7 @@ import type { CapturedEvent } from "@wevna/protocol";
 import { startCorrelation } from "./correlation-context.js";
 import { captureException } from "./exception-instrumentation.js";
 import { detectExpressEnrichment } from "./express-enrichment.js";
+import { sanitizeRequestUrl } from "./sanitize-request-url.js";
 
 export type PublishCapturedEvent = (event: CapturedEvent) => void;
 
@@ -127,7 +128,7 @@ export class HttpInstrumentation {
               occurredAt,
               attributes: {
                 method: req.method ?? "",
-                url: req.url ?? "",
+                url: sanitizeRequestUrl(req.url ?? ""),
                 statusCode: res.statusCode,
                 durationMs,
                 ...enrichment,

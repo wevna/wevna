@@ -19,6 +19,13 @@ what each version number covers.
   `0.0.0.0`/`::` is treated as an explicit decision to be reachable and allows
   any host. **Affects every published `@wevna/sdk` version before this one.**
 
+- **Secrets in incoming URLs are hidden.** `http.request` events recorded the
+  query string as it arrived, so password-reset tokens and signed-URL
+  signatures reached the live stream and recording files. Values of parameters
+  that look sensitive are now replaced with `[redacted]`, by the same rules
+  `@wevna/plugin-fetch` uses for outgoing requests. Your handlers still see the
+  original URL.
+
 ### Added
 
 - **`@wevna/plugin-mysql`** (`0.1.0`) — MySQL / MariaDB queries through
