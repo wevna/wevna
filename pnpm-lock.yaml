@@ -24,8 +24,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/sdk
       bullmq:
-        specifier: ^6.9.12
-        version: 6.9.12(ioredis@5.11.1)(pg@8.23.0)
+        specifier: ^6.9.0
+        version: 6.9.8(ioredis@5.11.1)(pg@8.23.0)
     devDependencies:
       '@types/node':
         specifier: ^26.1.2
@@ -1463,8 +1463,8 @@ packages:
     resolution: {integrity: sha512-5lEFQ+l0ycwynRkc7f9Cny32Pe2tmBvE2G7qtlXR+bFo270j9N0v5pUDuJQDzbzFPwVjEEijs70FMeAnv4bsSw==}
     engines: {node: 20 || >=22}
 
-  bullmq@6.9.12:
-    resolution: {integrity: sha512-1XOKoA+Q7VoIlhqPp1sKyKnnlaOTZFB+f1y4raZLReNSiZMSvEC3g2VfvQC9H7pFeE/6KaNWids90evcldYUSg==}
+  bullmq@6.9.8:
+    resolution: {integrity: sha512-HCmfQfReEXdI7bRSwu/oVnEPshmVGUwjODNHyl0i/QB74TtdA5ZobIoZEukjSfa1eLSCoIZcCd2kBxYF8O3Gaw==}
     engines: {node: '>=14.18.0'}
     peerDependencies:
       bullmq-otel: '>=2.0.0'
@@ -3404,7 +3404,7 @@ snapshots:
     dependencies:
       balanced-match: 4.0.4
 
-  bullmq@6.9.12(ioredis@5.11.1)(pg@8.23.0):
+  bullmq@6.9.8(ioredis@5.11.1)(pg@8.23.0):
     dependencies:
       cron-parser: 5.11.0
       msgpackr: 2.1.4
