@@ -14,6 +14,17 @@ describe("summarizeEvent", () => {
     expect(summarizeEvent(event)).toBe("hello world");
   });
 
+  it("returns the message for the console's other methods too", () => {
+    const event: CapturedEvent = {
+      id: "event-1",
+      kind: "console.error",
+      occurredAt: Date.now(),
+      attributes: { message: "payment failed" },
+    };
+
+    expect(summarizeEvent(event)).toBe("payment failed");
+  });
+
   it("returns an empty string when console.log has no message attribute", () => {
     const event: CapturedEvent = {
       id: "event-1",

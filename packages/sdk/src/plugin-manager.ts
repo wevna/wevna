@@ -260,9 +260,8 @@ export class PluginManager {
     };
   }
 
-  // console.warn/console.error, never console.log: ConsoleInstrumentation
-  // patches console.log, so diagnostics logged there would be captured as
-  // events in the developer's own stream.
+  // The "[wevna]" prefix is what keeps these out of the developer's own event
+  // stream: ConsoleInstrumentation prints such a line without capturing it.
   #loggerFor(pluginName: string): PluginLogger {
     const prefix = `[wevna] plugin "${pluginName}"`;
     return {

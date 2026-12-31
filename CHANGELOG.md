@@ -46,6 +46,9 @@ what each version number covers.
 - **`@wevna/plugin-fetch` sees axios, got and anything else on `node:http`.** It
   only saw the global `fetch`. Same events, same URL redaction, same
   `ignoreHosts`; nothing to change in your code.
+- **`console.info`, `warn`, `error` and `debug` are captured**, each as its own
+  kind (`console.error`, …). Only `console.log` was. Wevna's own `[wevna]`
+  messages are left out.
 - **`@wevna/plugin-mysql`** (`0.1.0`) — MySQL / MariaDB queries through
   `mysql2/promise`, as `sql.query` events, so N+1 detection and SQL timing
   work unchanged. Parameter values are never read.

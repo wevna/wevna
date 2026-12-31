@@ -32,9 +32,9 @@ export class EventBus {
       try {
         listener(event);
       } catch (error) {
-        // console.error, not console.log: ConsoleInstrumentation patches
-        // console.log, so reporting there would publish an event from
-        // inside a publish and could loop.
+        // The "[wevna]" prefix matters: ConsoleInstrumentation prints such a
+        // line without capturing it. Capturing it would publish an event from
+        // inside a publish, and loop.
         console.error(`[wevna] an event listener threw: ${describeError(error)}`);
       }
     }
