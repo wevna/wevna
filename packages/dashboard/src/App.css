@@ -471,7 +471,11 @@
 
 .dashboard-grid {
   display: grid;
-  grid-template-columns: minmax(260px, 1fr) minmax(300px, 1.2fr) minmax(340px, 1.4fr);
+  /* The minimums are repeated in pane-widths.ts. */
+  grid-template-columns:
+    minmax(260px, var(--pane-requests))
+    minmax(300px, var(--pane-timeline))
+    minmax(340px, var(--pane-inspector));
   align-items: start;
   border-top: 2px solid var(--color-divider);
   border-bottom: 2px solid var(--color-divider);
@@ -493,6 +497,52 @@
 
 .dashboard-pane:last-child {
   border-right: none;
+}
+
+/* Every pane and divider is placed by hand, so a divider can lie over the line
+   between two panes instead of taking a column of its own. */
+.dashboard-pane {
+  grid-row: 1;
+}
+
+.dashboard-pane--events,
+.pane-divider[data-divider="0"] {
+  grid-column: 1;
+}
+
+.dashboard-pane--timeline,
+.pane-divider[data-divider="1"] {
+  grid-column: 2;
+}
+
+.dashboard-pane--inspector {
+  grid-column: 3;
+}
+
+.pane-divider {
+  grid-row: 1;
+  align-self: stretch;
+  justify-self: end;
+  position: relative;
+  z-index: 1;
+  width: 10px;
+  margin-right: -4px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.pane-divider::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 4px;
+  width: 2px;
+}
+
+.pane-divider:hover::after,
+.pane-divider:active::after,
+.pane-divider:focus-visible::after {
+  background: var(--color-accent);
 }
 
 .dashboard-pane__heading {
@@ -1344,6 +1394,85 @@
 }
 
 /* ══════════════════════════════════════════════════════════════════════
+   Compare tab (one request against another call to the same endpoint)
+   ══════════════════════════════════════════════════════════════════ */
+
+.compare-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.compare-section__picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.8125rem;
+}
+
+.compare-section__picker select {
+  max-width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-divider);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+
+.compare-section__empty {
+  color: color-mix(in srgb, var(--color-text) 65%, transparent);
+  font-size: 0.8125rem;
+}
+
+.compare-table__scroll {
+  overflow-x: auto;
+}
+
+.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.compare-table caption {
+  text-align: left;
+  font-weight: 700;
+  padding-bottom: var(--space-2);
+}
+
+.compare-table th,
+.compare-table td {
+  text-align: right;
+  vertical-align: top;
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-divider);
+  font-weight: 400;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.compare-table th:first-child {
+  text-align: left;
+}
+
+.compare-table thead th {
+  color: color-mix(in srgb, var(--color-text) 65%, transparent);
+}
+
+.compare-table .compare-table__operation {
+  min-width: 12rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+}
+
+.compare-table__kind {
+  color: color-mix(in srgb, var(--color-text) 65%, transparent);
+}
+
+/* ══════════════════════════════════════════════════════════════════════
    All Events (the original flat, request-agnostic event stream —
    demoted below the hero three-pane layout, still fully functional)
    ══════════════════════════════════════════════════════════════════ */
@@ -1369,6 +1498,16 @@
 @media (max-width: 960px) {
   .dashboard-grid {
     grid-template-columns: 1fr;
+  }
+
+  .dashboard-pane--events,
+  .dashboard-pane--timeline,
+  .dashboard-pane--inspector {
+    grid-area: auto;
+  }
+
+  .pane-divider {
+    display: none;
   }
 
   .app__layout {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import "./design-system.css";
 import "./App.css";
 import { CommandPalette } from "./CommandPalette.tsx";
@@ -9,6 +9,7 @@ import { EventDetails } from "./EventDetails.tsx";
 import { EventList } from "./EventList.tsx";
 import { findTimelineEntry } from "./find-timeline-entry.ts";
 import { adjacentRequestId } from "./keyboard-shortcuts.ts";
+import { PaneDivider } from "./PaneDivider.tsx";
 import { ReplayControls } from "./ReplayControls.tsx";
 import { RequestInspector } from "./RequestInspector.tsx";
 import { RequestList } from "./RequestList.tsx";
@@ -18,6 +19,7 @@ import { ShortcutsHelp } from "./ShortcutsHelp.tsx";
 import { useEventFilter } from "./use-event-filter.ts";
 import { useEventSource } from "./use-event-source.ts";
 import { SEARCH_INPUT_ID, useKeyboardShortcuts } from "./use-keyboard-shortcuts.ts";
+import { usePaneWidths } from "./use-pane-widths.ts";
 import { useRequestSelection } from "./use-request-selection.ts";
 import { useSelection } from "./use-selection.ts";
 import { useTheme } from "./use-theme.ts";
@@ -55,6 +57,14 @@ function App() {
   // in the inspector.
   const selectedTimelineEntry = findTimelineEntry(requests, selectedId);
   const { theme, toggleTheme } = useTheme();
+  const { weights, move: movePane, reset: resetPanes } = usePaneWidths();
+  // Custom properties rather than grid-template-columns itself, so the
+  // narrow-window rule in App.css can still stack the panes.
+  const paneStyle = {
+    "--pane-requests": `${weights[0]}fr`,
+    "--pane-timeline": `${weights[1]}fr`,
+    "--pane-inspector": `${weights[2]}fr`,
+  } as CSSProperties;
 
   // Only meaningful in live mode — see use-event-source.ts. Clearing the
   // request list removes whatever was selected too — leaving a stale id
@@ -195,7 +205,7 @@ function App() {
         variant="ribbon"
       />
 
-      <section className="dashboard-grid">
+      <section className="dashboard-grid" style={paneStyle}>
         <div className="dashboard-pane dashboard-pane--events">
           <div className="dashboard-pane__heading">
             <h2>Events</h2>
@@ -213,6 +223,14 @@ function App() {
           />
         </div>
 
+        <PaneDivider
+          divider={0}
+          label="Resize the request list and timeline"
+          weights={weights}
+          onMove={movePane}
+          onReset={resetPanes}
+        />
+
         <div className="dashboard-pane dashboard-pane--timeline">
           <SessionTimeline
             requests={requests}
@@ -222,9 +240,18 @@ function App() {
           />
         </div>
 
+        <PaneDivider
+          divider={1}
+          label="Resize the timeline and inspector"
+          weights={weights}
+          onMove={movePane}
+          onReset={resetPanes}
+        />
+
         <div className="dashboard-pane dashboard-pane--inspector">
           <RequestInspector
             request={selectedRequest}
+            requests={requests}
             selectedEventId={selectedId}
             onSelectEvent={select}
           />

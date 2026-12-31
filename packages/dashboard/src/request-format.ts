@@ -8,3 +8,16 @@ export function formatRequestDuration(durationMs: number | undefined): string {
 export function formatEventCount(count: number): string {
   return `${count} event${count === 1 ? "" : "s"}`;
 }
+
+// The sign is always written: a difference of "12.0ms" does not say which of
+// the two was slower, and colour alone would not say it to everyone.
+export function formatDelta(deltaMs: number | undefined): string {
+  if (deltaMs === undefined) {
+    return "…";
+  }
+  const rounded = deltaMs.toFixed(1);
+  if (Number(rounded) === 0) {
+    return "0.0ms";
+  }
+  return `${deltaMs > 0 ? "+" : ""}${rounded}ms`;
+}

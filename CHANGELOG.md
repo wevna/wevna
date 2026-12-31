@@ -8,6 +8,10 @@ what each version number covers.
 
 ### Security
 
+- **Redis arguments could be recorded in an error.** Redis quotes the first
+  arguments of a command it does not know in its error message, and the message
+  was recorded. That part is now removed from command
+  events and captured exceptions, in the Node and the Python SDK.
 - **A web page you visit could read the dashboard's event stream.** Browsers
   do not apply the same-origin policy to WebSockets, so any site could open
   `ws://localhost:4123/ws` and receive every SQL query, request and log line
@@ -18,6 +22,13 @@ what each version number covers.
   `Origin`) and the dashboard itself are unaffected. Binding to
   `0.0.0.0`/`::` is treated as an explicit decision to be reachable and allows
   any host. **Affects every published `@wevna/sdk` version before this one.**
+
+- **Secrets in incoming URLs are hidden.** `http.request` events recorded the
+  query string as it arrived, so password-reset tokens and signed-URL
+  signatures reached the live stream and recording files. Values of parameters
+  that look sensitive are now replaced with `[redacted]`, by the same rules
+  `@wevna/plugin-fetch` uses for outgoing requests. Your handlers still see the
+  original URL.
 
 ### Added
 
@@ -38,6 +49,13 @@ what each version number covers.
   **command palette** (`Ctrl/⌘ K`) to jump to any request or run an action. A
   shortcut never claims a modifier chord or a key typed into a text field, and
   an open overlay owns the keyboard.
+- **Compare two requests** — a Compare tab in the request inspector sets a
+  request against another call to the same endpoint and lists the time spent in
+  each category, plus the queries, commands and outgoing calls that only one of
+  them made or that took longer.
+- **Resizable panes** — drag the lines between the request list, the timeline
+  and the inspector, or focus one and use the arrow keys. The layout is
+  remembered; double-click a line to reset it.
 - **Endpoint ranking** — a cross-request view that ranks every endpoint in the
   session by latency and error rate, rather than showing one request at a time.
 - **Virtualized event list** — with more than 200 events, All Events renders
@@ -48,6 +66,15 @@ what each version number covers.
 
 ### Fixed
 
+- **Routes in a mounted Express router were recorded without their mount point.**
+  With `app.use("/users", users)`, a request for `/users` was recorded as `/`, so
+  different routers' endpoints were mixed together in the endpoint ranking. The
+  route and the URL are now complete.
+- `@wevna/plugin-mysql` captures queries on connections from
+  `pool.getConnection()`. Queries inside a transaction used to be missing.
+- `@wevna/plugin-mongodb` reports a rejected write (a duplicate key, a failed
+  validation) as an error. MongoDB answers these with `ok: 1`, so they used to
+  look like successes.
 - Inspector stat grid keeps each label next to its own value; the timeline
   axis no longer overlaps its last two tick labels on narrow tracks. ([#54](https://github.com/wevna/wevna/issues/54))
 - The "dashboard assets not found" warning is now actually printed (it was
@@ -61,6 +88,10 @@ what each version number covers.
 
 ### Added — Phase 2: databases and outgoing HTTP
 
+- **PyMongo.** Pass `WevnaCommandListener()` to `MongoClient` or
+  `AsyncMongoClient` to see each command's operation, collection, duration and
+  error name. Filters, documents and results are never recorded, and a rejected
+  write such as a duplicate key is reported as an error.
 - **SQLAlchemy** (`wevna.sqlalchemy.instrument`) — sync and async engines, ORM
   and Core alike, via SQLAlchemy's own event system rather than by wrapping
   anything. Records statement text, duration and row count; never the bound
@@ -78,6 +109,9 @@ what each version number covers.
 
 ### Fixed — Phase 2
 
+- `wevna.start()` returns at once and says so when its port is taken, as it is
+  for the second worker of `gunicorn -w 2`. It used to hold up the worker for
+  over 5 seconds and then print "Wevna running".
 - A record logged with `exc_info=False` is captured. It was dropped, with a
   traceback on stderr, because `False` was treated as an exception.
 - The analyzer counts `log.record` as log output. Python requests previously

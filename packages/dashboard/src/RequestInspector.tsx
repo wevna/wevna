@@ -1,5 +1,6 @@
 import type { RequestModel } from "@wevna/intelligence";
 import { useState } from "react";
+import { CompareSection } from "./CompareSection.tsx";
 import { EventDetails } from "./EventDetails.tsx";
 import { EventList } from "./EventList.tsx";
 import { ExecutionGraphSection } from "./ExecutionGraphSection.tsx";
@@ -9,17 +10,23 @@ import { WaterfallTimeline } from "./WaterfallTimeline.tsx";
 
 export interface RequestInspectorProps {
   request: RequestModel | undefined;
+  // The rest of the session, for comparing this request with another.
+  requests?: readonly RequestModel[];
   selectedEventId: string | undefined;
   onSelectEvent: (id: string) => void;
 }
 
-type InspectorTab = "overview" | "attributes" | "performance";
+type InspectorTab = "overview" | "attributes" | "performance" | "compare";
 
 const TABS: readonly { value: InspectorTab; label: string }[] = [
   { value: "overview", label: "Overview" },
   { value: "attributes", label: "Attributes" },
   { value: "performance", label: "Performance" },
+  { value: "compare", label: "Compare" },
 ];
+
+// One shared array, so an omitted prop is not a new value on every render.
+const NO_REQUESTS: readonly RequestModel[] = [];
 
 // The workspace half of the request list/inspector split (RequestList is
 // the navigation half — see its own comment). Renders straight off the
@@ -38,6 +45,7 @@ const TABS: readonly { value: InspectorTab; label: string }[] = [
 // existed).
 export function RequestInspector({
   request,
+  requests = NO_REQUESTS,
   selectedEventId,
   onSelectEvent,
 }: RequestInspectorProps) {
@@ -125,6 +133,10 @@ export function RequestInspector({
 
         <h3 className="request-inspector__section-heading">Execution Graph</h3>
         <ExecutionGraphSection request={request} />
+      </div>
+
+      <div className="request-inspector__panel" data-active={activeTab === "compare"}>
+        <CompareSection request={request} requests={requests} />
       </div>
     </div>
   );

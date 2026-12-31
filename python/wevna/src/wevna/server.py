@@ -237,15 +237,20 @@ class DashboardServer:
     def broadcaster(self) -> _Broadcaster:
         return self._broadcaster
 
-    def start(self, timeout: float = 5.0) -> None:
+    def start(self, timeout: float = 5.0) -> bool:
         """Starts the server and waits until it is actually listening.
+
+        Returns False when the server gave up, which almost always means the
+        port is taken. That is the normal case for the second worker of a
+        multi-worker server, so it is an answer rather than an exception. A
+        server that is merely slow is still coming up and counts as started.
 
         Waiting matters: ``start()`` returning before the port is open would
         make the very first thing a developer does — open the URL it just
         printed — a race.
         """
         if self._thread is not None:
-            return
+            return True
 
         config = uvicorn.Config(
             build_app(self._broadcaster, allowed_hosts_for(self.host)),
@@ -272,10 +277,18 @@ class DashboardServer:
         while waited < timeout:
             if server.started:
                 self._adopt_bound_port(server)
-                return
+                return True
+            if not thread.is_alive():
+                # Uvicorn exits its thread when it cannot bind. Waiting out the
+                # timeout would hold up the application's own startup for five
+                # seconds to learn what is already known.
+                self._server = None
+                self._thread = None
+                return False
             deadline.wait(step)
             waited += step
         _log.warning("dashboard server did not report started within %ss", timeout)
+        return True
 
     def _adopt_bound_port(self, server: uvicorn.Server) -> None:
         """Replaces a requested port 0 with the port the OS actually chose.
