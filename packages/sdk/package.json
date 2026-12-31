@@ -8,9 +8,14 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     }
   },
   "files": [
@@ -22,7 +27,7 @@
     "!dist/tsconfig.tsbuildinfo"
   ],
   "scripts": {
-    "build": "tsup && tsc --build && node ../../scripts/copy-dashboard-assets.mjs dist/dashboard && node ../../scripts/copy-root-readme.mjs",
+    "build": "tsup && tsc --build && node ../../scripts/copy-dashboard-assets.mjs dist/dashboard && node ../../scripts/copy-root-readme.mjs && node ../../scripts/finish-package.mjs",
     "dev": "tsup --watch",
     "check": "tsc --build",
     "test": "vitest run",
@@ -36,6 +41,7 @@
     "fastify-plugin": "^6.0.0"
   },
   "devDependencies": {
+    "@nestjs/common": "^11.2.16",
     "@types/express": "^5.0.6",
     "@types/node": "^26.1.2",
     "@types/pg": "^8.20.0",
@@ -44,6 +50,8 @@
     "express": "^5.2.1",
     "ioredis": "^5.11.1",
     "pg": "^8.22.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
     "tsup": "^8.5.1",
     "typescript": "^7.0.2",
     "vitest": "^4.1.10"

@@ -70,6 +70,12 @@ what each version number covers.
 
 ### Fixed
 
+- **`require("@wevna/sdk")` works.** It failed with
+  `ERR_PACKAGE_PATH_NOT_EXPORTED` in every CommonJS project, which includes a
+  default NestJS one. The plugins and `@wevna/protocol` can be loaded with
+  `require` now too. **Affects every published version before this one.**
+- `app.useGlobalInterceptors(new WevnaNestInterceptor())` compiles. TypeScript
+  rejected it, although it worked when run.
 - **Routes in a mounted Express router were recorded without their mount point.**
   With `app.use("/users", users)`, a request for `/users` was recorded as `/`, so
   different routers' endpoints were mixed together in the endpoint ranking. The
