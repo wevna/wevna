@@ -208,7 +208,7 @@ describe("createFetchPlugin", () => {
       expect(globalThis.fetch).toBe(laterWrapper);
     });
 
-    it("warns and does nothing when global fetch is unavailable", () => {
+    it("warns when global fetch is unavailable, and still observes node:http", async () => {
       // @ts-expect-error deliberately simulating an environment without fetch
       globalThis.fetch = undefined;
       const context = makeContext();
@@ -216,7 +216,9 @@ describe("createFetchPlugin", () => {
       const teardown = createFetchPlugin().setup(context);
 
       expect(context.logger.warn).toHaveBeenCalledWith(expect.stringContaining("fetch"));
-      expect(teardown).toBeUndefined();
+      // Something to undo means node:http is being observed.
+      expect(teardown).toBeTypeOf("function");
+      await (teardown as () => void)();
     });
   });
 });

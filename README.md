@@ -240,7 +240,8 @@ wevna.use(createFetchPlugin());
 await wevna.start();
 ```
 
-Every `fetch()` now appears in the waterfall of the request that triggered it.
+Every `fetch()` now appears in the waterfall of the request that triggered it,
+and so does every call made through `node:http`: axios, got, and most vendor SDKs.
 
 ```ts
 // Keep a chatty internal dependency out of the stream:
