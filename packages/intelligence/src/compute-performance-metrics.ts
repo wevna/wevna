@@ -1,5 +1,5 @@
 import type { AnalyzableRequest } from "./analyzable-request.js";
-import { categorizeEvent, type EventCategory } from "./event-category.js";
+import { categorizeEvent, type EventCategory, isContainerKind } from "./event-category.js";
 
 export interface SlowestOperation {
   kind: string;
@@ -33,7 +33,7 @@ export interface RequestPerformanceMetrics {
   consoleEventCount: number;
   exceptionCount: number;
   // The single slowest *operation* — excludes http.request (see
-  // CONTAINER_KIND below) — undefined when nothing in the timeline has a
+  // isContainerKind) — undefined when nothing in the timeline has a
   // measured duration (e.g. only console.log/exception.captured so far).
   slowestOperation: SlowestOperation | undefined;
   // Sorted by totalDurationMs descending (ties broken alphabetically by
@@ -41,14 +41,6 @@ export interface RequestPerformanceMetrics {
   // a presentation-friendly ordering, not a fact about the data itself.
   categoryBreakdown: readonly CategoryBreakdown[];
 }
-
-// http.request's own duration spans the entire request — it isn't an
-// "operation" performed during the request, it's the request itself (see
-// the dashboard's timeline-layout.ts for the same fact driving the
-// waterfall's own layout math). Comparing it against sql.query/
-// redis.command durations for "slowest operation" would trivially always
-// pick it and say nothing about why the request was actually slow.
-const CONTAINER_KIND = "http.request";
 
 function percentOf(part: number, total: number): number {
   if (total <= 0) {
@@ -123,8 +115,12 @@ export function computeRequestPerformanceMetrics(
         break;
     }
 
+    // The container's own duration spans the entire request: it isn't an
+    // operation performed during the request, it's the request itself.
+    // Comparing it against sql.query/redis.command durations for "slowest
+    // operation" would always pick it and say nothing about why.
     if (
-      entry.kind !== CONTAINER_KIND &&
+      !isContainerKind(entry.kind) &&
       entry.durationMs !== undefined &&
       entry.durationMs > 0 &&
       (slowestOperation === undefined || entry.durationMs > slowestOperation.durationMs)

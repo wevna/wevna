@@ -1,6 +1,6 @@
 import type { RequestModel } from "@wevna/intelligence";
 import { memo } from "react";
-import { formatEventCount, formatRequestDuration } from "./request-format.ts";
+import { formatEventCount, formatRequestDuration, formatResult } from "./request-format.ts";
 import { isErrorRequest } from "./session-timeline-layout.ts";
 
 export interface RequestListProps {
@@ -32,7 +32,7 @@ const RequestRow = memo(function RequestRow({ request, selected, onSelect }: Req
         </span>
         <span className="request-row__method">{request.method ?? "—"}</span>
         <span className="request-row__route">{request.route ?? "—"}</span>
-        <span className="request-row__status-code">{request.statusCode ?? "—"}</span>
+        <span className="request-row__status-code">{formatResult(request)}</span>
         <span className="request-row__duration">{formatRequestDuration(request.durationMs)}</span>
         <span className="request-row__count">{formatEventCount(request.events.length)}</span>
       </button>

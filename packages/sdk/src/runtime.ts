@@ -12,6 +12,7 @@ import { EventBus } from "./event-bus.js";
 import { ExceptionInstrumentation } from "./exception-instrumentation.js";
 import { HttpInstrumentation } from "./http-instrumentation.js";
 import { LogInstrumentation, type WinstonLoggerLike } from "./log-instrumentation.js";
+import { JobInstrumentation } from "./job-instrumentation.js";
 import type { PgQueryable } from "./pg-instrumentation.js";
 import { createPgPlugin } from "./pg-plugin.js";
 import type { PluginDescriptor, WevnaPlugin } from "./plugin.js";
@@ -59,6 +60,13 @@ export class Runtime {
   readonly #consoleInstrumentation = new ConsoleInstrumentation((event) => this.publish(event));
   readonly #logInstrumentation = new LogInstrumentation((event) => this.publish(event));
   readonly #httpInstrumentation = new HttpInstrumentation((event) => this.publish(event));
+  // Not started or stopped: it only acts when the application calls it, which
+  // may be before start() or after stop().
+  readonly #jobInstrumentation = new JobInstrumentation((event) => {
+    if (this.isRunning) {
+      this.publish(event);
+    }
+  });
   // Registers process-level 'uncaughtException'/'unhandledRejection'
   // listeners once running — see exception-instrumentation.ts for why
   // those, plus the minimal Express/Fastify hooks, are the two coverage
@@ -243,6 +251,15 @@ export class Runtime {
   // guarantees as instrumentPg().
   instrumentWinston(logger: WinstonLoggerLike): void {
     this.#logInstrumentation.instrumentWinston(logger);
+  // Runs fn as a job of its own and publishes a job.run event when it ends.
+  runJob<T>(name: string, fn: () => T): T {
+    return this.#jobInstrumentation.runJob(name, fn);
+  }
+
+  // Wraps a queue processor so that each job it is given runs as above.
+  // biome-ignore lint/suspicious/noExplicitAny: has to accept any processor's parameters
+  wrapJobProcessor<F extends (...args: any[]) => unknown>(processor: F): F {
+    return this.#jobInstrumentation.wrapJobProcessor(processor);
   }
 
   // Starts recording the live protocol stream to filePath as it's

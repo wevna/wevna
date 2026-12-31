@@ -53,6 +53,11 @@ what each version number covers.
   wrote them. pino 9.10+ (and so Fastify's own logger) needs no setup; for
   winston, call `wevna.instrumentWinston(logger)`. Only the message, level,
   logger name and an error's type and message are recorded, never other fields.
+- **Background jobs.** Wrap a BullMQ or Bull processor with
+  `wevna.wrapJobProcessor()`, or run anything else with `wevna.runJob(name, fn)`,
+  and each job gets a row beside your requests: what it did, how long it took,
+  and whether it completed, failed or was postponed. Payloads and results are
+  never recorded. `examples/bullmq` is now a worker you can run.
 - **`@wevna/plugin-mysql`** (`0.1.0`) — MySQL / MariaDB queries through
   `mysql2/promise`, as `sql.query` events, so N+1 detection and SQL timing
   work unchanged. Parameter values are never read.

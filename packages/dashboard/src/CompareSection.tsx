@@ -1,6 +1,6 @@
 import { compareRequests, type RequestModel } from "@wevna/intelligence";
 import { useMemo, useState } from "react";
-import { formatDelta, formatRequestDuration } from "./request-format.ts";
+import { formatDelta, formatRequestDuration, formatResult } from "./request-format.ts";
 
 export interface CompareSectionProps {
   request: RequestModel;
@@ -10,7 +10,7 @@ export interface CompareSectionProps {
 
 function candidateLabel(request: RequestModel): string {
   const time = new Date(request.startedAt).toLocaleTimeString();
-  return `${time} · ${request.statusCode ?? "—"} · ${formatRequestDuration(request.durationMs)}`;
+  return `${time} · ${formatResult(request)} · ${formatRequestDuration(request.durationMs)}`;
 }
 
 // When no framework reports a route, the route is the URL as it was requested.

@@ -2,9 +2,21 @@
   "name": "@wevna/example-bullmq",
   "version": "0.0.1",
   "private": true,
-  "description": "Example BullMQ worker instrumented with Wevna.",
+  "description": "Runnable BullMQ worker instrumented with Wevna.",
   "type": "module",
   "scripts": {
+    "dev": "tsx src/worker.ts",
+    "start": "tsx src/worker.ts",
+    "check": "tsc --noEmit",
     "lint": "biome check ."
+  },
+  "dependencies": {
+    "@wevna/sdk": "workspace:*",
+    "bullmq": "^6.9.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.2",
+    "tsx": "^4.23.1",
+    "typescript": "^7.0.2"
   }
 }

@@ -1195,7 +1195,8 @@
   white-space: nowrap;
 }
 
-.execution-graph__row[data-kind-category="http"] .execution-graph__bar {
+.execution-graph__row[data-kind-category="http"] .execution-graph__bar,
+.execution-graph__row[data-kind-category="job"] .execution-graph__bar {
   background: var(--wf-color-http);
 }
 

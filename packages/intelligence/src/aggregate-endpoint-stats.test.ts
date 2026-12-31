@@ -101,4 +101,15 @@ describe("aggregateEndpointStats", () => {
 
     expect(stats.map((s) => s.route)).toEqual(["/a", "/b"]);
   });
+
+  it("counts a failed job as an error, and a postponed one as neither", () => {
+    const job = { method: "JOB", route: "emails/welcome", statusCode: undefined } as const;
+    const [stats] = aggregateEndpointStats([
+      makeRequest({ ...job, id: "1", outcome: "completed" }),
+      makeRequest({ ...job, id: "2", outcome: "failed" }),
+      makeRequest({ ...job, id: "3", outcome: "postponed" }),
+    ]);
+
+    expect(stats).toMatchObject({ route: "emails/welcome", requestCount: 3, errorCount: 1 });
+  });
 });

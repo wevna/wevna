@@ -35,6 +35,22 @@ export const wevna = {
   // any setup. Safe to call before or after start(), and more than once.
   instrumentWinston(logger: WinstonLoggerLike): void {
     runtime.instrumentWinston(logger);
+  // For a queue worker (BullMQ, or Bull with a promise-returning processor):
+  // wrap the processor, and each job shows up like a request does, with
+  // everything it did grouped under it.
+  //
+  //   new Worker("emails", wevna.wrapJobProcessor(async (job) => { ... }));
+  //
+  // The job's name, queue, id and attempt are recorded, never its payload or
+  // what the processor returns.
+  // biome-ignore lint/suspicious/noExplicitAny: has to accept any processor's parameters
+  wrapJobProcessor<F extends (...args: any[]) => unknown>(processor: F): F {
+    return runtime.wrapJobProcessor(processor);
+  },
+  // The same for any other work that no HTTP request started: a cron task, a
+  // message consumer, a script. Returns whatever fn returns.
+  runJob<T>(name: string, fn: () => T): T {
+    return runtime.runJob(name, fn);
   },
   // Registers a plugin — the supported way to teach Wevna about anything it
   // doesn't instrument itself (see plugin.ts). Call it anywhere in startup,

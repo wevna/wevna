@@ -277,6 +277,25 @@ See [the plugin's README](packages/plugin-fetch/README.md) for the exact rules
 
 ---
 
+## Background jobs
+
+Work that no request started gets its own row in the dashboard, with everything
+it did grouped under it.
+
+```ts
+// BullMQ, or Bull with a promise-returning processor:
+new Worker("emails", wevna.wrapJobProcessor(async (job) => { ... }));
+
+// Anything else: a cron task, a message consumer, a script.
+await wevna.runJob("nightly-cleanup", async () => { ... });
+```
+
+A failed job is marked like a failed request, with its exception inside. A job's
+payload and result are **never** recorded.
+See [examples/bullmq](examples/bullmq/README.md) for one you can run.
+
+---
+
 ## Framework setup
 
 | Framework | What you need to do |
@@ -426,6 +445,8 @@ everything immediately rather than an empty screen.
 | `wevna.instrumentRedis(client)` | Observe an `ioredis` or `redis` client. Safe to call twice. |
 | `wevna.instrumentRedis(client)` | Observe an `ioredis` client. |
 | `wevna.instrumentWinston(logger)` | Capture a `winston` logger's lines. Safe to call twice. |
+| `wevna.wrapJobProcessor(fn)` | Wrap a queue processor so each job is captured. |
+| `wevna.runJob(name, fn)` | Run `fn` as a job of its own. Returns what `fn` returns. |
 | `wevna.use(plugin)` | Register a plugin. **Never throws.** |
 | `wevna.plugins` | Every registered plugin and its status. |
 | `wevna.pluginsSettled()` | Resolves once no plugin setup is in flight. |

@@ -15,6 +15,8 @@ export type EventKindCategory = "http" | "sql" | "redis" | "database" | "excepti
 
 const PREFIX_CATEGORIES: readonly (readonly [prefix: string, category: EventKindCategory])[] = [
   ["http.", "http"],
+  // The bar that spans the whole job, drawn like the one that spans a request.
+  ["job.", "http"],
   ["sql.", "sql"],
   ["redis.", "redis"],
   ["mongodb.", "database"],

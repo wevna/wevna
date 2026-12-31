@@ -1,8 +1,14 @@
 import type { CapturedEvent, Envelope } from "@wevna/protocol";
+import { isContainerKind } from "./event-category.js";
 import { buildTimeline, type TimelineEntry } from "./request-timeline.js";
 
 export type RequestStatus = "pending" | "complete";
 
+export type JobOutcome = "completed" | "failed" | "postponed";
+
+// One unit of work: an HTTP request, or a background job. A job has "JOB" as
+// its method, its queue and name as its route, and an outcome where a request
+// has a status code.
 export interface RequestModel {
   // Currently always equal to correlationId — kept as its own field since
   // a request and the correlation that assembled it are conceptually
@@ -12,6 +18,8 @@ export interface RequestModel {
   method: string | undefined;
   route: string | undefined;
   statusCode: number | undefined;
+  // Only ever set for a job that has ended.
+  outcome?: JobOutcome;
   startedAt: number;
   endedAt: number | undefined;
   durationMs: number | undefined;
@@ -45,16 +53,24 @@ export function compareEvents(a: Envelope<CapturedEvent>, b: Envelope<CapturedEv
   return a.sequence - b.sequence;
 }
 
-// http.request is the one event kind carrying method/url/route/statusCode
+// http.request is the event kind carrying method/url/route/statusCode
 // (see http-instrumentation.ts / *-enrichment.ts) and, since
 // HttpInstrumentation publishes it once the response finishes, is also
-// what marks a request complete. Everything else about a request
+// what marks a request complete. job.run is its counterpart for a job. Everything else about a request
 // (console.log, sql.query, redis.command, ...) only ever contributes
 // itself to the events list.
-function findHttpRequestEvent(
+function findContainerEvent(
   events: readonly Envelope<CapturedEvent>[],
 ): Envelope<CapturedEvent> | undefined {
-  return events.find((event) => event.payload.kind === "http.request");
+  return events.find((event) => isContainerKind(event.payload.kind));
+}
+
+function stringOrUndefined(value: unknown): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
+
+function toOutcome(value: unknown): JobOutcome {
+  return value === "failed" || value === "postponed" ? value : "completed";
 }
 
 // Assembles one correlation's events into the request every higher layer
@@ -77,14 +93,16 @@ export function buildRequestModel(
     (min, event) => Math.min(min, event.payload.occurredAt),
     Number.POSITIVE_INFINITY,
   );
-  const httpEvent = findHttpRequestEvent(events);
-  const attributes = httpEvent?.payload.attributes;
-
-  const method = typeof attributes?.method === "string" ? attributes.method : undefined;
-  const url = typeof attributes?.url === "string" ? attributes.url : undefined;
-  const route = typeof attributes?.route === "string" ? attributes.route : url;
+  const container = findContainerEvent(events);
+  const attributes = container?.payload.attributes;
+  const isJob = container?.payload.kind === "job.run";
+  const outcome = isJob ? toOutcome(attributes?.outcome) : undefined;
+  const method = isJob ? "JOB" : stringOrUndefined(attributes?.method);
+  const route = isJob
+    ? [attributes?.queue, attributes?.name].filter((part) => typeof part === "string").join("/")
+    : (stringOrUndefined(attributes?.route) ?? stringOrUndefined(attributes?.url));
   const statusCode = typeof attributes?.statusCode === "number" ? attributes.statusCode : undefined;
-  const endedAt = httpEvent?.payload.occurredAt;
+  const endedAt = container?.payload.occurredAt;
 
   // The attribute is already an accurately measured duration (see
   // HttpInstrumentation) — prefer it over recomputing from timestamps,
@@ -104,10 +122,11 @@ export function buildRequestModel(
     method,
     route,
     statusCode,
+    ...(outcome ? { outcome } : {}),
     startedAt,
     endedAt,
     durationMs,
-    status: httpEvent ? "complete" : "pending",
+    status: container ? "complete" : "pending",
     events,
     timeline: buildTimeline(events, startedAt),
   };
