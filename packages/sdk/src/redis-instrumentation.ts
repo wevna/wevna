@@ -12,6 +12,7 @@ export type PublishPluginEvent = (event: PluginEvent) => void;
 // wrapping sendCommand is a single choke point that covers all of them.
 export interface RedisCommandLike {
   name?: unknown;
+  promise?: Promise<unknown>;
   resolve?: (value: unknown) => void;
   reject?: (error: Error) => void;
 }
@@ -108,14 +109,19 @@ export class RedisInstrumentation {
 // Node, and passing on a new promise instead would report failures that a
 // callback or a pipeline had handled.
 function watch(command: RedisCommandLike, report: RedisReporter): void {
-  const { resolve, reject } = command;
-  if (typeof resolve !== "function" || typeof reject !== "function") {
-    return;
-  }
+  const { promise, resolve, reject } = command;
   // Bound, because the answer arrives on a socket that every request shares.
   const settle = AsyncLocalStorage.bind(
     report({ command: typeof command.name === "string" ? command.name : "" }),
   );
+  if (typeof resolve !== "function" || typeof reject !== "function") {
+    // Not ioredis itself but something shaped like it, such as a test double.
+    promise?.then(
+      () => settle(),
+      (error: unknown) => settle(error),
+    );
+    return;
+  }
   command.resolve = (value) => {
     settle();
     resolve.call(command, value);
