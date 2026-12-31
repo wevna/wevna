@@ -45,7 +45,7 @@ export {
   normalizeSqlShape,
   type RepeatedOperation,
 } from "./detect-repetition.js";
-export { categorizeEvent, type EventCategory } from "./event-category.js";
+export { categorizeEvent, type EventCategory, isContainerKind } from "./event-category.js";
 export {
   buildExecutionGraph,
   type ExecutionGraph,
@@ -62,6 +62,7 @@ export {
 export {
   buildRequestModel,
   compareEvents,
+  type JobOutcome,
   type RequestModel,
   type RequestStatus,
 } from "./request-model.js";

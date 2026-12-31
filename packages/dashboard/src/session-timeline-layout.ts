@@ -27,11 +27,14 @@ function clampPercent(value: number): number {
 
 // A request counts as an error for the ribbon's colouring independently
 // of its lifecycle `status` (which only ever says pending/complete, see
-// RequestModel) — either the HTTP layer reported one (statusCode >= 400)
+// RequestModel) — the HTTP layer reported one (statusCode >= 400), a job failed,
 // or something inside the request threw, even if the response itself
 // looked fine (e.g. an error logged after the response was already sent).
 export function isErrorRequest(request: RequestModel): boolean {
-  if (request.statusCode !== undefined && request.statusCode >= 400) {
+  if (
+    request.outcome === "failed" ||
+    (request.statusCode !== undefined && request.statusCode >= 400)
+  ) {
     return true;
   }
   return request.events.some((event) => getEventKindCategory(event.payload.kind) === "exception");

@@ -1,26 +1,47 @@
 # Wevna + BullMQ
 
-**Not implemented yet.** Wevna has no BullMQ instrumentation — job
-processing isn't captured, and there's no `wevna.instrument*()` call for
-it the way there is for `pg` or `ioredis`.
+A worker whose jobs show up in the dashboard the way requests do: one row per
+job, with everything it did grouped under it.
 
-It's on the roadmap (see [the root README](../../README.md#roadmap)) as
-one of the next instrumentation targets, alongside Prisma and MongoDB.
-This package is a placeholder for that: once BullMQ support exists, this
-README will show the actual integration pattern and a runnable example,
-the same way [Express](../express/README.md), [Fastify](../fastify/README.md),
-and [NestJS](../nest/README.md) already do.
+## Run it
 
-## What works today, in the meantime
+It needs a Redis. If you don't have one running:
 
-If your BullMQ workers run in the same process as an app you've already
-started Wevna in, you'll still see:
+```bash
+docker run --rm -p 6379:6379 redis
+```
 
-- any `console.log` calls your job handlers make
-- any instrumented `pg`/`ioredis` calls they make (via
-  `wevna.instrumentPg()` / `wevna.instrumentRedis()` — see the root
-  README)
+Then, from the repository root:
 
-Those events just won't be correlated to "which job," or grouped the way
-HTTP request events are — that grouping is what BullMQ-specific
-instrumentation would add.
+```bash
+pnpm install && pnpm build
+pnpm --filter @wevna/example-bullmq dev
+```
+
+Open **http://localhost:4123**. Every three seconds two jobs are added:
+
+- `emails/welcome` succeeds.
+- `emails/invoice` fails on its first attempt and succeeds on the second. The
+  failed attempt is marked, with its exception inside.
+
+Every five seconds `cleanup` runs, which is not a queue job at all.
+
+Set `REDIS_HOST` and `REDIS_PORT` to use a Redis somewhere else.
+
+## The integration
+
+```ts
+const worker = new Worker("emails", wevna.wrapJobProcessor(async (job) => { ... }));
+```
+
+Recorded: the job's name, queue, id, attempt, duration, and whether it
+completed, failed or was postponed. **Never** its payload or its result.
+
+For anything without a queue, such as a cron task or a message consumer:
+
+```ts
+await wevna.runJob("cleanup", async () => { ... });
+```
+
+A processor given to BullMQ as a file path runs in a process of its own, so
+wrapping has to happen inside that file, with its own `wevna.start()`.

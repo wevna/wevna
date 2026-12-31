@@ -23,6 +23,7 @@
 // ordering note below.
 export type EventCategory =
   | "http"
+  | "job"
   | "httpClient"
   | "sql"
   | "redis"
@@ -37,6 +38,7 @@ export type EventCategory =
 const PREFIX_CATEGORIES: readonly (readonly [prefix: string, category: EventCategory])[] = [
   ["http.client", "httpClient"],
   ["http.", "http"],
+  ["job.", "job"],
   ["sql.", "sql"],
   ["redis.", "redis"],
   // Datastores that are not SQL or Redis: MongoDB, and ORMs whose operations
@@ -55,4 +57,13 @@ export function categorizeEvent(kind: string): EventCategory {
     }
   }
   return "other";
+}
+
+// The kinds that stand for a whole unit of work rather than something done
+// inside one: they carry its total duration, and everything else in the same
+// correlation happened within it.
+const CONTAINER_KINDS: ReadonlySet<string> = new Set(["http.request", "job.run"]);
+
+export function isContainerKind(kind: string): boolean {
+  return CONTAINER_KINDS.has(kind);
 }

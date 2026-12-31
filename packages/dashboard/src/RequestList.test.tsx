@@ -165,4 +165,25 @@ describe("RequestList", () => {
       expect(screen.getByRole("button", { name: /GET/ })).toBeInTheDocument();
     });
   });
+
+  it("shows a job's outcome where a request has its status code, and marks a failed one", () => {
+    const job = { method: "JOB", route: "emails/welcome", statusCode: undefined } as const;
+    render(
+      <RequestList
+        requests={[
+          makeRequest({ ...job, id: "1", outcome: "completed" }),
+          makeRequest({ ...job, id: "2", outcome: "failed" }),
+          makeRequest({ ...job, id: "3", outcome: "postponed" }),
+        ]}
+        selectedRequestId={undefined}
+        onSelectRequest={vi.fn()}
+      />,
+    );
+
+    const rows = screen.getAllByRole("listitem");
+    expect(rows.map((row) => row.getAttribute("data-error"))).toEqual(["false", "true", "false"]);
+    expect(rows[0]).toHaveTextContent("ok");
+    expect(rows[1]).toHaveTextContent("fail");
+    expect(rows[2]).toHaveTextContent("later");
+  });
 });

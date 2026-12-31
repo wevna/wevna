@@ -166,7 +166,7 @@ function App() {
     ...requests.map((request) => ({
       id: `request:${request.id}`,
       label: [request.method, request.route].filter(Boolean).join(" ") || request.correlationId,
-      hint: String(request.statusCode ?? request.status),
+      hint: String(request.statusCode ?? request.outcome ?? request.status),
       run: () => selectRequest(request.id),
     })),
     { id: "theme", label: "Toggle light / dark theme", run: toggleTheme },

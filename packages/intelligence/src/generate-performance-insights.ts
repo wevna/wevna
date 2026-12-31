@@ -32,6 +32,7 @@ const CATEGORY_LABELS: Readonly<Record<string, string>> = {
   database: "database operations",
   httpClient: "outgoing HTTP calls",
   http: "HTTP",
+  job: "the job itself",
   console: "log output",
   exception: "exception handling",
   other: "uncategorized operations",

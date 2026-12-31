@@ -1,8 +1,25 @@
+import type { RequestModel } from "@wevna/intelligence";
+
 // Shared between RequestList (navigation rows) and RequestInspector
 // (workspace summary) so the two views of the same RequestModel field
 // never drift out of sync with each other.
 export function formatRequestDuration(durationMs: number | undefined): string {
   return durationMs === undefined ? "…" : `${durationMs.toFixed(1)}ms`;
+}
+
+// What a finished request ended with: its status code, or how a job came out.
+// Short, because the request list gives it the width of a status code.
+export function formatResult(request: Pick<RequestModel, "statusCode" | "outcome">): string {
+  switch (request.outcome) {
+    case "completed":
+      return "ok";
+    case "failed":
+      return "fail";
+    case "postponed":
+      return "later";
+    default:
+      return request.statusCode === undefined ? "—" : String(request.statusCode);
+  }
 }
 
 export function formatEventCount(count: number): string {

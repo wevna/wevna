@@ -1,5 +1,5 @@
 import type { AnalyzableRequest } from "./analyzable-request.js";
-import { categorizeEvent, type EventCategory } from "./event-category.js";
+import { categorizeEvent, type EventCategory, isContainerKind } from "./event-category.js";
 
 export interface TimeAttribution {
   category: EventCategory;
@@ -8,11 +8,6 @@ export interface TimeAttribution {
   // consumer can display it directly without deciding on precision.
   sharePercent: number;
 }
-
-// http.request's duration *is* the request — including it would attribute
-// 100% of the time to "http" and say nothing. It is the denominator, never a
-// term in the numerator.
-const CONTAINER_KIND = "http.request";
 
 // Answers "what was this request actually waiting on" — the question a
 // duration alone can't. "842ms" tells a developer nothing about where to
@@ -31,7 +26,10 @@ export function attributeRequestTime(request: AnalyzableRequest): readonly TimeA
   const totals = new Map<EventCategory, number>();
 
   for (const entry of request.timeline) {
-    if (entry.kind === CONTAINER_KIND || entry.durationMs === undefined) {
+    // An http.request or job.run event's duration *is* the request. Including it
+    // would attribute 100% of the time to itself and say nothing: it is the
+    // denominator, never a term in the numerator.
+    if (isContainerKind(entry.kind) || entry.durationMs === undefined) {
       continue;
     }
     const category = categorizeEvent(entry.kind);

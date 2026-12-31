@@ -207,3 +207,38 @@ describe("compareEvents", () => {
     expect(sorted.map((event) => event.payload.kind)).toEqual(["first", "second", "third"]);
   });
 });
+
+describe("buildRequestModel for a job", () => {
+  function jobEvent(attributes: Record<string, unknown>): Envelope<CapturedEvent> {
+    return makeEvent({ kind: "job.run", occurredAt: 1_050, attributes });
+  }
+
+  it("describes a job by its queue and name, and how it came out", () => {
+    const model = buildRequestModel("corr-1", [
+      makeEvent({ kind: "sql.query", occurredAt: 1_000 }),
+      jobEvent({ name: "welcome", queue: "emails", outcome: "completed", durationMs: 50 }),
+    ]);
+
+    expect(model).toMatchObject({
+      method: "JOB",
+      route: "emails/welcome",
+      outcome: "completed",
+      statusCode: undefined,
+      durationMs: 50,
+      status: "complete",
+    });
+  });
+
+  it("uses the name alone when there is no queue", () => {
+    const model = buildRequestModel("corr-1", [jobEvent({ name: "nightly", outcome: "failed" })]);
+
+    expect(model.route).toBe("nightly");
+    expect(model.outcome).toBe("failed");
+  });
+
+  it("gives an HTTP request no outcome", () => {
+    expect(buildRequestModel("corr-1", [httpEvent({ occurredAt: 1 })])).not.toHaveProperty(
+      "outcome",
+    );
+  });
+});
