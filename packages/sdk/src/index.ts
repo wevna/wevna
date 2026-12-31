@@ -1,10 +1,8 @@
 import type { WinstonLoggerLike } from "./log-instrumentation.js";
 import type { PgQueryable } from "./pg-instrumentation.js";
 import type { PluginDescriptor, WevnaPlugin } from "./plugin.js";
-import type { RedisSendCommandLike } from "./redis-instrumentation.js";
-import { runtime } from "./shared-runtime.js";
 import type { RedisClientLike } from "./redis-instrumentation.js";
-import { Runtime } from "./runtime.js";
+import { runtime } from "./shared-runtime.js";
 import type { WevnaStartOptions } from "./start-options.js";
 
 // A single shared Runtime instance is intentional: Wevna mirrors tools like
@@ -35,6 +33,7 @@ export const wevna = {
   // any setup. Safe to call before or after start(), and more than once.
   instrumentWinston(logger: WinstonLoggerLike): void {
     runtime.instrumentWinston(logger);
+  },
   // For a queue worker (BullMQ, or Bull with a promise-returning processor):
   // wrap the processor, and each job shows up like a request does, with
   // everything it did grouped under it.

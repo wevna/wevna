@@ -11,8 +11,8 @@ import * as correlationContext from "./correlation-context.js";
 import { EventBus } from "./event-bus.js";
 import { ExceptionInstrumentation } from "./exception-instrumentation.js";
 import { HttpInstrumentation } from "./http-instrumentation.js";
-import { LogInstrumentation, type WinstonLoggerLike } from "./log-instrumentation.js";
 import { JobInstrumentation } from "./job-instrumentation.js";
+import { LogInstrumentation, type WinstonLoggerLike } from "./log-instrumentation.js";
 import type { PgQueryable } from "./pg-instrumentation.js";
 import { createPgPlugin } from "./pg-plugin.js";
 import type { PluginDescriptor, WevnaPlugin } from "./plugin.js";
@@ -251,6 +251,8 @@ export class Runtime {
   // guarantees as instrumentPg().
   instrumentWinston(logger: WinstonLoggerLike): void {
     this.#logInstrumentation.instrumentWinston(logger);
+  }
+
   // Runs fn as a job of its own and publishes a job.run event when it ends.
   runJob<T>(name: string, fn: () => T): T {
     return this.#jobInstrumentation.runJob(name, fn);
