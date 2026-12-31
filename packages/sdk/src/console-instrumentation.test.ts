@@ -3,10 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ConsoleInstrumentation } from "./console-instrumentation.js";
 
 describe("ConsoleInstrumentation", () => {
-  const originalConsoleLog = console.log;
+  const { log, info, warn, error, debug } = console;
 
   afterEach(() => {
-    console.log = originalConsoleLog;
+    Object.assign(console, { log, info, warn, error, debug });
   });
 
   it("still prints via the original console.log", () => {
@@ -149,5 +149,57 @@ describe("ConsoleInstrumentation", () => {
 
     expect(() => instrumentation.stop()).not.toThrow();
     expect(console.log).toBe(mockLog);
+  });
+
+  it.each(["info", "warn", "error", "debug"] as const)(
+    "captures console.%s under its own kind, prints it once, and restores it",
+    (method) => {
+      const original = vi.fn();
+      console[method] = original;
+      const publish = vi.fn<(event: CapturedEvent) => void>();
+      const instrumentation = new ConsoleInstrumentation(publish);
+
+      instrumentation.start();
+      console[method]("low on %s", "disk");
+
+      expect(original).toHaveBeenCalledExactlyOnceWith("low on %s", "disk");
+      expect(publish).toHaveBeenCalledOnce();
+      expect(publish.mock.calls[0]?.[0]).toMatchObject({
+        kind: `console.${method}`,
+        attributes: { message: "low on disk" },
+      });
+
+      instrumentation.stop();
+      expect(console[method]).toBe(original);
+    },
+  );
+
+  it("does not loop when publishing itself reports a problem on the console", () => {
+    const printed = vi.fn();
+    console.error = printed;
+    let published = 0;
+    const instrumentation = new ConsoleInstrumentation(() => {
+      published += 1;
+      console.error("a listener threw");
+    });
+
+    instrumentation.start();
+    console.error("from the app");
+    console.error("from the app again");
+
+    expect(published).toBe(2);
+    expect(printed).toHaveBeenCalledTimes(4);
+  });
+
+  it("prints Wevna's own warnings without capturing them", () => {
+    const printed = vi.fn();
+    console.warn = printed;
+    const publish = vi.fn<(event: CapturedEvent) => void>();
+    new ConsoleInstrumentation(publish).start();
+
+    console.warn('[wevna] plugin "x": something');
+
+    expect(printed).toHaveBeenCalledOnce();
+    expect(publish).not.toHaveBeenCalled();
   });
 });

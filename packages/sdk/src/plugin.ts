@@ -37,11 +37,10 @@ export interface PluginEvent {
 // Diagnostics for a plugin, namespaced with the plugin's own name so a
 // developer can tell whose warning they're reading.
 //
-// Routed to console.warn/console.error rather than console.log on purpose:
-// ConsoleInstrumentation patches console.log, so logging there would turn
-// Wevna's own diagnostics into captured events — noise in the developer's
-// event stream at best, and a feedback loop if a plugin ever warned in
-// response to one.
+// Printed with a "[wevna]" prefix, which ConsoleInstrumentation leaves out of
+// the event stream. Capturing Wevna's own diagnostics would be noise in the
+// developer's stream at best, and a feedback loop if a plugin ever warned in
+// response to an event.
 export interface PluginLogger {
   warn(message: string): void;
   error(message: string, error?: unknown): void;

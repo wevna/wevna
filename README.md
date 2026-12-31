@@ -127,7 +127,7 @@ instrument_sqlalchemy(engine)
 
 That's it. Open **`http://localhost:4123`** and hit an endpoint.
 
-You now get every `console.log`, every HTTP request your app serves (method,
+You now get every console message, every HTTP request your app serves (method,
 route, status, duration), and every uncaught exception — all **correlated**,
 so events from one request are grouped under that request automatically.
 
@@ -205,7 +205,7 @@ through. Order doesn't matter — before or after `start()`.
 | --- | --- | --- |
 | PostgreSQL | Query text, duration, row count | Parameter **values** (`args[1]` is never read) |
 | Redis | Command name, duration | Command arguments or results |
-| `console.log` (Node) | The formatted message, as a string | The raw argument objects |
+| `console.log`, `info`, `warn`, `error`, `debug` (Node) | The formatted message, as a string | The raw argument objects |
 | `logging` (Python) | The formatted message, level, logger name | `record.args` — the raw argument objects |
 | SQLAlchemy (Python) | Statement text, duration, row count | Bound **parameters** |
 | redis-py (Python) | Command name, duration | Arguments and return values |
@@ -216,7 +216,7 @@ Redis arguments are never captured because commands routinely carry the value
 inline (`SET session:abc <token>`) — unlike parameterized SQL, there's no safe
 subset to keep.
 
-`console.log` is captured the way it prints: arguments go through
+The console is captured the way it prints: arguments go through
 `util.format` and only the resulting string is kept. Log something live and
 deeply connected — `console.log(req)` — and you get the same line you saw in
 your terminal, with nothing hanging off it.
