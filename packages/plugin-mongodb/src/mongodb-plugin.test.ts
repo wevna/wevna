@@ -87,6 +87,77 @@ describe("createMongoDbPlugin", () => {
     expect(JSON.stringify(context.published)).not.toContain("secret@example.com");
   });
 
+  // A duplicate key does not fail the command. This is the reply a real
+  // server sends, with ok: 1.
+  it.each([
+    [
+      {
+        ok: 1,
+        n: 0,
+        writeErrors: [{ index: 0, code: 11000, errmsg: "E11000 { email: 'secret@example.com' }" }],
+      },
+      "DuplicateKey",
+    ],
+    [{ ok: 1, writeErrors: [{ code: 121 }] }, "DocumentValidationFailure"],
+    [{ ok: 1, writeErrors: [{ code: 99999, errmsg: "secret@example.com" }] }, "WriteError 99999"],
+    [{ ok: 1, writeErrors: [{}] }, "WriteError"],
+    [
+      { ok: 1, writeConcernError: { code: 64, codeName: "WriteConcernTimeout" } },
+      "WriteConcernTimeout",
+    ],
+    [{ ok: 1, writeConcernError: {} }, "WriteConcernError"],
+    // client.bulkWrite(), MongoDB 8.
+    [
+      {
+        ok: 1,
+        nErrors: 1,
+        cursor: {
+          firstBatch: [
+            { ok: 1, idx: 0 },
+            { ok: 0, idx: 1, code: 11000, errmsg: "secret@example.com" },
+          ],
+        },
+      },
+      "DuplicateKey",
+    ],
+    [{ ok: 1, nErrors: 2 }, "WriteError"],
+  ])(
+    "reports a rejected write by code even though the command succeeded: %j",
+    async (reply, error) => {
+      const plugin = createMongoDbPlugin();
+      const context = makeContext();
+      const client = new EventEmitter();
+      await plugin.setup(context);
+      plugin.instrument(client);
+
+      client.emit("commandStarted", started(1, "insert"));
+      client.emit("commandSucceeded", { requestId: 1, duration: 2, reply });
+
+      expect(context.published[0]?.attributes.error).toBe(error);
+      expect(JSON.stringify(context.published)).not.toContain("secret@example.com");
+    },
+  );
+
+  it.each([
+    { ok: 1, n: 1 },
+    { ok: 1, writeErrors: [] },
+    { ok: 1, nErrors: 0 },
+    undefined,
+    null,
+    "ok",
+  ])("reports no error for a clean reply: %j", async (reply) => {
+    const plugin = createMongoDbPlugin();
+    const context = makeContext();
+    const client = new EventEmitter();
+    await plugin.setup(context);
+    plugin.instrument(client);
+
+    client.emit("commandStarted", started(1, "insert"));
+    client.emit("commandSucceeded", { requestId: 1, duration: 2, reply });
+
+    expect(context.published[0]?.attributes).not.toHaveProperty("error");
+  });
+
   it("carries the correlation captured at commandStarted to the finish event", async () => {
     const plugin = createMongoDbPlugin();
     const context = makeContext({ id: "req-1" });

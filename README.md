@@ -155,6 +155,9 @@ execution graph. The **Compare** tab puts it next to another call to the same
 endpoint and lists what differs, which is the quickest way to see why one call
 was slow and the last one was not.
 
+Drag the lines between the three panes to resize them. Double-click a line to go
+back to the default.
+
 ### Light or dark
 
 <img src="https://raw.githubusercontent.com/wevna/wevna/main/docs/images/dashboard-dark.png" alt="The Wevna dashboard in dark theme" width="100%">
@@ -206,6 +209,7 @@ through. Order doesn't matter — before or after `start()`.
 | `logging` (Python) | The formatted message, level, logger name | `record.args` — the raw argument objects |
 | SQLAlchemy (Python) | Statement text, duration, row count | Bound **parameters** |
 | redis-py (Python) | Command name, duration | Arguments and return values |
+| PyMongo (Python) | Operation, collection, database, duration, error name | Filters, documents and results |
 | Outgoing HTTP | Method, sanitized URL, status, duration | Headers and bodies |
 
 Redis arguments are never captured because commands routinely carry the value

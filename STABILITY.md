@@ -147,7 +147,8 @@ a recording is not subject to either cap.
   is guaranteed is *fault* isolation — a plugin's failures stay its own.
   Plugins are code you install and trust, like any other dependency.
 - **URL and query redaction is a conservative default, not a guarantee.**
-  `@wevna/plugin-fetch` strips userinfo and redacts conventionally-named
+  The SDK (incoming requests) and `@wevna/plugin-fetch` (outgoing ones)
+  strip userinfo and redact conventionally-named
   sensitive query parameters. A secret in a path segment, or under an
   unconventional name, will still be recorded.
 - **Time attribution is not a critical path.** Concurrent operations each count

@@ -12,6 +12,8 @@ import {
 export interface MysqlQueryable {
   query: (...args: unknown[]) => unknown;
   execute?: (...args: unknown[]) => unknown;
+  // Pools only. How an application gets a connection to run a transaction on.
+  getConnection?: (...args: unknown[]) => unknown;
 }
 
 export interface MysqlPlugin extends WevnaPlugin {
@@ -73,6 +75,14 @@ function describeFailure(error: unknown): string {
   return "QueryFailed";
 }
 
+function isQueryable(value: unknown): value is MysqlQueryable {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    typeof (value as { query?: unknown }).query === "function"
+  );
+}
+
 // MySQL / MariaDB instrumentation, publishing the same `sql.query` events the
 // Postgres plugin does — so repeated-query (N+1) detection, SQL timing and the
 // SQL filter all work on MySQL without the dashboard knowing which database it
@@ -131,6 +141,43 @@ export function createMysqlPlugin(): MysqlPlugin {
     };
   }
 
+  // A connection checked out of an instrumented pool is instrumented too.
+  // Transactions have to run on one connection, so without this the queries
+  // inside every transaction were missing. mysql2 returns a new wrapper object
+  // from each getConnection() call, over a core connection this never touches,
+  // so a connection that goes back to the pool and out again is not counted
+  // twice.
+  function wrapGetConnection(queryable: MysqlQueryable): void {
+    const original = queryable.getConnection;
+    if (typeof original !== "function") {
+      return;
+    }
+    const bound = original.bind(queryable);
+
+    queryable.getConnection = (...args: unknown[]): unknown => {
+      const result = bound(...args);
+      if (!result || typeof (result as Promise<unknown>).then !== "function") {
+        return result;
+      }
+      return (result as Promise<unknown>).then((connection) => {
+        if (isQueryable(connection)) {
+          instrument(connection);
+        }
+        return connection;
+      });
+    };
+  }
+
+  function instrument(queryable: MysqlQueryable): void {
+    if (wrapped.has(queryable)) {
+      return;
+    }
+    wrapped.add(queryable);
+    wrap(queryable, "query");
+    wrap(queryable, "execute");
+    wrapGetConnection(queryable);
+  }
+
   return {
     name: "@wevna/plugin-mysql",
     version: "0.1.0",
@@ -146,13 +193,6 @@ export function createMysqlPlugin(): MysqlPlugin {
       };
     },
 
-    instrument(queryable: MysqlQueryable): void {
-      if (wrapped.has(queryable)) {
-        return;
-      }
-      wrapped.add(queryable);
-      wrap(queryable, "query");
-      wrap(queryable, "execute");
-    },
+    instrument,
   };
 }
