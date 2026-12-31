@@ -74,6 +74,8 @@ export { type ExpressNextFunction, wevnaExpressErrorHandler } from "./express-er
 // request HttpInstrumentation observes, so it's applied automatically with
 // no developer action required.
 export { wevnaFastifyEnrichment } from "./fastify-enrichment.js";
+export { type HonoContextLike, wevnaHonoEnrichment } from "./hono-enrichment.js";
+export { type KoaContextLike, wevnaKoaEnrichment } from "./koa-enrichment.js";
 export {
   type NestCallHandlerLike,
   type NestExecutionContextLike,
