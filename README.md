@@ -114,6 +114,12 @@ import { wevna } from "@wevna/sdk";
 await wevna.start();
 ```
 
+Or change nothing, and start your app with it (Node.js):
+
+```bash
+node --import @wevna/sdk/register app.js
+```
+
 ```python
 # Python — FastAPI, Starlette, or anything ASGI
 import wevna
@@ -360,6 +366,12 @@ recording cut short by a crash is still valid up to its last complete line.
 
 Open it later, with no running application:
 
+```bash
+npx @wevna/sdk open session.jsonl
+```
+
+or from code:
+
 ```ts
 import { openRecording } from "@wevna/sdk";
 
@@ -483,7 +495,8 @@ calls pass through unobserved rather than being guessed at.
 <details>
 <summary>Port 4123 is already in use</summary>
 
-`await wevna.start({ port: 0 })` lets the OS pick a free port.
+`await wevna.start({ port: 0 })` lets the OS pick a free port. With
+`--import @wevna/sdk/register`, set `WEVNA_PORT=0`.
 
 </details>
 

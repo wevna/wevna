@@ -31,6 +31,13 @@ import type { WevnaStartOptions } from "./start-options.js";
 // not to the SDK.
 export type RuntimeState = "stopped" | "starting" | "running" | "stopping";
 
+// Internal-only: how a runtime the application did not start itself behaves.
+export interface ProcessOptions {
+  // Whether the dashboard's server keeps the process running once everything
+  // else has finished. It does by default, like any server.
+  keepProcessAlive?: boolean;
+}
+
 export class Runtime {
   #state: RuntimeState = "stopped";
   #server: StartedServer | undefined;
@@ -274,12 +281,12 @@ export class Runtime {
     }
   }
 
-  async start(options?: WevnaStartOptions): Promise<void> {
+  async start(options?: WevnaStartOptions, process?: ProcessOptions): Promise<void> {
     if (this.#state === "running") {
       return;
     }
     if (!this.#startPromise) {
-      this.#startPromise = this.#performStart(options);
+      this.#startPromise = this.#performStart(options, process);
     }
 
     try {
@@ -289,7 +296,7 @@ export class Runtime {
     }
   }
 
-  async #performStart(options?: WevnaStartOptions): Promise<void> {
+  async #performStart(options?: WevnaStartOptions, process?: ProcessOptions): Promise<void> {
     this.#state = "starting";
     console.log("Starting Wevna...");
 
@@ -312,6 +319,13 @@ export class Runtime {
       this.#state = "stopped";
       this.#session = undefined;
       throw error;
+    }
+
+    if (process?.keepProcessAlive === false) {
+      const { server } = this.#server.app;
+      server.unref();
+      // An open dashboard is a connection, which would keep it alive as well.
+      server.on("connection", (socket) => socket.unref());
     }
 
     this.#state = "running";

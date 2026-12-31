@@ -32,6 +32,12 @@ what each version number covers.
 
 ### Added
 
+- **Start Wevna without changing your code:**
+  `node --import @wevna/sdk/register app.js`. `WEVNA_PORT`, `WEVNA_HOST` and
+  `WEVNA_RECORD` configure it. Requests, console output and exceptions are
+  captured; a database client still has to be handed over with
+  `instrumentPg()` and the like. If Wevna can't start, your app runs without it.
+- **`npx @wevna/sdk open session.jsonl`** opens a recording in the dashboard.
 - **`@wevna/plugin-mysql`** (`0.1.0`) — MySQL / MariaDB queries through
   `mysql2/promise`, as `sql.query` events, so N+1 detection and SQL timing
   work unchanged. Parameter values are never read.
@@ -70,6 +76,8 @@ what each version number covers.
 
 ### Fixed
 
+- An application that loads the SDK with both `import` and `require` gets one
+  Wevna, not two that compete for the port.
 - **`require("@wevna/sdk")` works.** It failed with
   `ERR_PACKAGE_PATH_NOT_EXPORTED` in every CommonJS project, which includes a
   default NestJS one. The plugins and `@wevna/protocol` can be loaded with

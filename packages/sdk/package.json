@@ -16,7 +16,14 @@
         "types": "./dist/index.d.cts",
         "default": "./dist/index.cjs"
       }
+    },
+    "./register": {
+      "types": "./dist/register.d.ts",
+      "import": "./dist/register.js"
     }
+  },
+  "bin": {
+    "wevna": "./dist/cli.js"
   },
   "files": [
     "dist",
@@ -27,7 +34,7 @@
     "!dist/tsconfig.tsbuildinfo"
   ],
   "scripts": {
-    "build": "tsup && tsc --build && node ../../scripts/copy-dashboard-assets.mjs dist/dashboard && node ../../scripts/copy-root-readme.mjs && node ../../scripts/finish-package.mjs",
+    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsup && tsc --build && node ../../scripts/copy-dashboard-assets.mjs dist/dashboard && node ../../scripts/copy-root-readme.mjs && node ../../scripts/finish-package.mjs",
     "dev": "tsup --watch",
     "check": "tsc --build",
     "test": "vitest run",

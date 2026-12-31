@@ -1,14 +1,13 @@
 import type { PgQueryable } from "./pg-instrumentation.js";
 import type { PluginDescriptor, WevnaPlugin } from "./plugin.js";
 import type { RedisSendCommandLike } from "./redis-instrumentation.js";
-import { Runtime } from "./runtime.js";
+import { runtime } from "./shared-runtime.js";
 import type { WevnaStartOptions } from "./start-options.js";
 
 // A single shared Runtime instance is intentional: Wevna mirrors tools like
 // Prisma Studio and Storybook, where one local dev server is started per
 // process. The SDK is just a thin public-facing wrapper — Runtime owns the
 // actual lifecycle.
-const runtime = new Runtime();
 
 export const wevna = {
   start(options?: WevnaStartOptions): Promise<void> {
