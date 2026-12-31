@@ -47,6 +47,9 @@ what each version number covers.
 
 - `@wevna/plugin-mysql` captures queries on connections from
   `pool.getConnection()`. Queries inside a transaction used to be missing.
+- `@wevna/plugin-mongodb` reports a rejected write (a duplicate key, a failed
+  validation) as an error. MongoDB answers these with `ok: 1`, so they used to
+  look like successes.
 - Inspector stat grid keeps each label next to its own value; the timeline
   axis no longer overlaps its last two tick labels on narrow tracks. ([#54](https://github.com/wevna/wevna/issues/54))
 - The "dashboard assets not found" warning is now actually printed (it was
