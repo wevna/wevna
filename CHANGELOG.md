@@ -45,6 +45,8 @@ what each version number covers.
 
 ### Fixed
 
+- `@wevna/plugin-mysql` captures queries on connections from
+  `pool.getConnection()`. Queries inside a transaction used to be missing.
 - `@wevna/plugin-mongodb` reports a rejected write (a duplicate key, a failed
   validation) as an error. MongoDB answers these with `ok: 1`, so they used to
   look like successes.
