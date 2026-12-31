@@ -207,6 +207,7 @@ through. Order doesn't matter — before or after `start()`.
 | `logging` (Python) | The formatted message, level, logger name | `record.args` — the raw argument objects |
 | SQLAlchemy (Python) | Statement text, duration, row count | Bound **parameters** |
 | redis-py (Python) | Command name, duration | Arguments and return values |
+| PyMongo (Python) | Operation, collection, database, duration, error name | Filters, documents and results |
 | Outgoing HTTP | Method, sanitized URL, status, duration | Headers and bodies |
 
 Redis arguments are never captured because commands routinely carry the value

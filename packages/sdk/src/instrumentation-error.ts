@@ -1,3 +1,14 @@
+// Redis answers a command it does not know with `ERR unknown command 'x', with
+// args beginning with: 'session:abc' 'the-token'`. Redis errors carry no code,
+// so their message is what gets recorded, and this one repeats the arguments
+// that are deliberately never captured. Everything before that point is kept:
+// the command name is recorded anyway, and it says what went wrong.
+const QUOTED_ARGUMENTS = /,? with args beginning with:.*$/s;
+
+export function withoutQuotedArguments(message: string): string {
+  return message.replace(QUOTED_ARGUMENTS, "");
+}
+
 // Shared by pg-instrumentation.ts and redis-instrumentation.ts: how a
 // failed operation's error is safely turned into an event attribute.
 //
@@ -21,5 +32,6 @@ export function describeInstrumentationError(error: unknown): { error: string } 
       return { error: code };
     }
   }
-  return { error: error instanceof Error ? error.message : String(error) };
+  const message = error instanceof Error ? error.message : String(error);
+  return { error: withoutQuotedArguments(message) };
 }
