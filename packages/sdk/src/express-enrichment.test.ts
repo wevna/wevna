@@ -1,8 +1,10 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
+import type { CapturedEvent } from "@wevna/protocol";
 import express from "express";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { detectExpressEnrichment } from "./express-enrichment.js";
+import { HttpInstrumentation } from "./http-instrumentation.js";
 
 describe("detectExpressEnrichment", () => {
   it("returns undefined for a plain request with no route", () => {
@@ -70,5 +72,43 @@ describe("detectExpressEnrichment against a real Express app", () => {
       route: "/widgets/:id",
       handler: "getWidget",
     });
+  });
+});
+
+describe("a mounted Express router", () => {
+  it("records the whole route and the URL as it was requested", async () => {
+    const users = express.Router();
+    users.get("/", (_req, res) => {
+      res.send("ok");
+    });
+    users.get("/:id", (_req, res) => {
+      res.send("ok");
+    });
+    const app = express();
+    app.use("/users", users);
+    app.get("/health", (_req, res) => {
+      res.send("ok");
+    });
+
+    const seen: CapturedEvent[] = [];
+    const instrumentation = new HttpInstrumentation((event) => seen.push(event));
+    instrumentation.start();
+    const server = app.listen(0);
+    try {
+      const { port } = server.address() as AddressInfo;
+      for (const path of ["/users?page=1", "/users/42", "/health"]) {
+        await fetch(`http://localhost:${port}${path}`);
+      }
+      await vi.waitFor(() => expect(seen).toHaveLength(3));
+    } finally {
+      instrumentation.stop();
+      await new Promise((resolve) => server.close(resolve));
+    }
+
+    expect(seen.map(({ attributes }) => [attributes.route, attributes.url])).toEqual([
+      ["/users", "/users?page=1"],
+      ["/users/:id", "/users/42"],
+      ["/health", "/health"],
+    ]);
   });
 });

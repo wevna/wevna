@@ -52,6 +52,10 @@ what each version number covers.
 
 ### Fixed
 
+- **Routes in a mounted Express router were recorded without their mount point.**
+  With `app.use("/users", users)`, a request for `/users` was recorded as `/`, so
+  different routers' endpoints were mixed together in the endpoint ranking. The
+  route and the URL are now complete.
 - `@wevna/plugin-mysql` captures queries on connections from
   `pool.getConnection()`. Queries inside a transaction used to be missing.
 - `@wevna/plugin-mongodb` reports a rejected write (a duplicate key, a failed
