@@ -58,6 +58,10 @@ what each version number covers.
   and each job gets a row beside your requests: what it did, how long it took,
   and whether it completed, failed or was postponed. Payloads and results are
   never recorded. `examples/bullmq` is now a worker you can run.
+- **Hono and Koa.** `wevnaHonoEnrichment(matchedRoutes)` and
+  `wevnaKoaEnrichment` add the route pattern to each request and capture what
+  your handlers throw. An answer sent by throwing, such as a 401, is not
+  recorded as an exception.
 - **`@wevna/plugin-mysql`** (`0.1.0`) — MySQL / MariaDB queries through
   `mysql2/promise`, as `sql.query` events, so N+1 detection and SQL timing
   work unchanged. Parameter values are never read.

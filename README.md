@@ -303,6 +303,8 @@ See [examples/bullmq](examples/bullmq/README.md) for one you can run.
 | **Express** | Nothing. Route and handler enrichment is automatic. |
 | **Fastify** | Register one plugin for route names. |
 | **NestJS** | Register one interceptor for route/handler names. |
+| **Hono** | Add one middleware for route names and errors. |
+| **Koa** | Add one middleware for route names and errors. |
 
 HTTP capture itself is framework-agnostic and needs no wiring — these only add
 richer route/handler attributes.
@@ -351,6 +353,29 @@ await app.register(wevnaFastifyEnrichment);
 import { WevnaNestInterceptor } from "@wevna/sdk";
 
 app.useGlobalInterceptors(new WevnaNestInterceptor());
+```
+
+</details>
+
+<details>
+<summary><b>Hono</b> (on Node.js, with <code>@hono/node-server</code>)</summary>
+
+```ts
+import { matchedRoutes } from "hono/route";  // Hono 4.8 or later
+import { wevnaHonoEnrichment } from "@wevna/sdk";
+
+app.use(wevnaHonoEnrichment(matchedRoutes));  // before your routes
+```
+
+</details>
+
+<details>
+<summary><b>Koa</b> (route names need <code>@koa/router</code>)</summary>
+
+```ts
+import { wevnaKoaEnrichment } from "@wevna/sdk";
+
+app.use(wevnaKoaEnrichment);  // before anything else
 ```
 
 </details>
