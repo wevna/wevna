@@ -11,6 +11,12 @@ export function formatEventCount(count: number): string {
 
 // The sign is always written: a difference of "12.0ms" does not say which of
 // the two was slower, and colour alone would not say it to everyone.
+// "3 requests", or "1 of 3 requests" when some are filtered out.
+export function formatRequestCount(listed: number, total: number): string {
+  const count = `${total} request${total === 1 ? "" : "s"}`;
+  return listed === total ? count : `${listed} of ${count}`;
+}
+
 export function formatDelta(deltaMs: number | undefined): string {
   if (deltaMs === undefined) {
     return "…";

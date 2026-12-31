@@ -628,7 +628,26 @@
    Request list (the Events pane's rows)
    ══════════════════════════════════════════════════════════════════ */
 
+.request-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.request-filter .input {
+  flex: 1 1 9rem;
+  width: auto;
+}
+
+.request-filter .seg {
+  flex: none;
+  margin: 0;
+  padding: 0;
+}
+
 .request-list {
+  container-type: inline-size;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -728,6 +747,30 @@
 .request-row__duration {
   width: 3.5rem;
   text-align: right;
+}
+
+/* The route is what tells rows apart, so it is the last thing to give way:
+   first the event count goes, then the route gets a line of its own. */
+@container (width < 28rem) {
+  .request-row__count {
+    display: none;
+  }
+}
+
+@container (width < 21rem) {
+  .request-row__button {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  .request-row__route {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .request-row__status-code {
+    margin-left: auto;
+  }
 }
 
 /* ══════════════════════════════════════════════════════════════════════

@@ -32,6 +32,8 @@ what each version number covers.
 
 ### Added
 
+- **Filter the request list** by method, route or status, or to only the failed
+  or slow ones. `J`/`K` move through what is listed.
 - **`@wevna/plugin-mysql`** (`0.1.0`) — MySQL / MariaDB queries through
   `mysql2/promise`, as `sql.query` events, so N+1 detection and SQL timing
   work unchanged. Parameter values are never read.
@@ -70,6 +72,7 @@ what each version number covers.
 
 ### Fixed
 
+- The route stays readable in the request list when the pane is narrow.
 - **Routes in a mounted Express router were recorded without their mount point.**
   With `app.use("/users", users)`, a request for `/users` was recorded as `/`, so
   different routers' endpoints were mixed together in the endpoint ranking. The

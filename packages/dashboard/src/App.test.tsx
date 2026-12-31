@@ -799,6 +799,35 @@ describe("App", () => {
       expect(selectedRow()).toBeNull();
     });
 
+    it("moves only through the listed requests when the list is filtered", () => {
+      render(<App />);
+      receiveHttpEvent(1, "corr-1");
+      receiveHttpEvent(2, "corr-2");
+      receiveExceptionEvent(3, "corr-2");
+      const list = document.querySelector(".dashboard-pane--events") as HTMLElement;
+      expect(within(list).getByText("2 requests")).toBeInTheDocument();
+
+      fireEvent.click(within(list).getByRole("button", { name: "Errors" }));
+      expect(within(list).getAllByRole("listitem")).toHaveLength(1);
+      expect(within(list).getByText("1 of 2 requests")).toBeInTheDocument();
+
+      press("j");
+      press("j");
+      // The one that threw: its request and its exception.
+      expect(selectedRow()).toContain("2 events");
+    });
+
+    it("says so when no request matches, and keeps the open one open", () => {
+      render(<App />);
+      receiveHttpEvent(1, "corr-1");
+      press("j");
+
+      fireEvent.change(screen.getByLabelText("Filter requests"), { target: { value: "nothing" } });
+
+      expect(screen.getByText("No request matches this filter.")).toBeInTheDocument();
+      expect(screen.queryByText(/select a request to inspect/i)).not.toBeInTheDocument();
+    });
+
     it("does not treat a j typed in the search box as a shortcut", () => {
       render(<App />);
       seedTwoRequests();
