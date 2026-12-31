@@ -79,6 +79,23 @@ describe("HttpInstrumentation", () => {
     expect(event?.attributes.durationMs as number).toBeGreaterThanOrEqual(0);
   });
 
+  it("hides secrets in the recorded url without changing what the handler sees", async () => {
+    let seenByHandler: string | undefined;
+    const { port } = await startServer((req, res) => {
+      seenByHandler = req.url;
+      res.end("ok");
+    });
+    const publish = vi.fn<(event: CapturedEvent) => void>();
+    instrumentation = new HttpInstrumentation(publish);
+    instrumentation.start();
+
+    await fetch(`http://localhost:${port}/reset?token=s3cr3t&page=2`);
+
+    await waitUntil(() => publish.mock.calls.length > 0);
+    expect(publish.mock.calls[0]?.[0].attributes.url).toBe("/reset?token=%5Bredacted%5D&page=2");
+    expect(seenByHandler).toBe("/reset?token=s3cr3t&page=2");
+  });
+
   it("publishes one event per request across multiple requests", async () => {
     const { port } = await startServer();
     const publish = vi.fn<(event: CapturedEvent) => void>();

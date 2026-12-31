@@ -23,6 +23,9 @@ export interface MongoCommandFinishedEvent {
   // Milliseconds, as reported by the driver.
   duration: number;
   failure?: unknown;
+  // Present on success. Only ever read for write error codes: the rest of a
+  // reply is query results.
+  reply?: unknown;
 }
 
 // biome-ignore lint/suspicious/noExplicitAny: matches EventEmitter's own listener type, which a real MongoClient (an EventEmitter) must be assignable to.
@@ -119,7 +122,7 @@ export function createMongoDbPlugin(options: MongoDbPluginOptions = {}): MongoDb
       });
     };
 
-    const finish = (event: MongoCommandFinishedEvent, failed: boolean): void => {
+    const finish = (event: MongoCommandFinishedEvent, error: string | undefined): void => {
       const started = inFlight.get(event.requestId);
       if (!started) {
         return;
@@ -133,13 +136,15 @@ export function createMongoDbPlugin(options: MongoDbPluginOptions = {}): MongoDb
           ...(started.target ? { target: started.target } : {}),
           ...(started.database ? { database: started.database } : {}),
           durationMs: event.duration,
-          ...(failed ? { error: describeFailure(event.failure) } : {}),
+          ...(error !== undefined ? { error } : {}),
         },
       });
     };
 
-    const onSucceeded = (event: MongoCommandFinishedEvent): void => finish(event, false);
-    const onFailed = (event: MongoCommandFinishedEvent): void => finish(event, true);
+    const onSucceeded = (event: MongoCommandFinishedEvent): void =>
+      finish(event, describeWriteFailure(event.reply));
+    const onFailed = (event: MongoCommandFinishedEvent): void =>
+      finish(event, describeFailure(event.failure));
 
     client.on("commandStarted", onStarted);
     client.on("commandSucceeded", onSucceeded);
@@ -205,4 +210,56 @@ function describeFailure(failure: unknown): string {
     }
   }
   return "CommandFailed";
+}
+
+// The write errors worth a name. The server sends a numeric code and a message
+// for each failed write but no codeName, and the message quotes the offending
+// value. Everything else is reported by number.
+const WRITE_ERROR_NAMES: ReadonlyMap<number, string> = new Map([
+  [121, "DocumentValidationFailure"],
+  [11000, "DuplicateKey"],
+]);
+
+// A rejected write is not a failed command: MongoDB answers `ok: 1` and lists
+// the failures in the reply, so the driver emits commandSucceeded for an insert
+// that inserted nothing. Read here so that it does not look like a success.
+//
+// Only the first error is reported, matching the one `error` an event carries.
+function describeWriteFailure(reply: unknown): string | undefined {
+  if (!reply || typeof reply !== "object") {
+    return undefined;
+  }
+  const { writeErrors, writeConcernError, nErrors, cursor } = reply as {
+    writeErrors?: unknown;
+    writeConcernError?: unknown;
+    nErrors?: unknown;
+    cursor?: { firstBatch?: unknown };
+  };
+
+  // client.bulkWrite() counts its errors and lists each write's outcome in a
+  // cursor instead of returning writeErrors.
+  if (typeof nErrors === "number" && nErrors > 0) {
+    const outcomes: unknown[] = Array.isArray(cursor?.firstBatch) ? cursor.firstBatch : [];
+    const failed = outcomes.find((outcome) => (outcome as { ok?: unknown } | null)?.ok === 0);
+    return nameWriteError(failed ?? {});
+  }
+
+  const first: unknown = Array.isArray(writeErrors) ? writeErrors[0] : undefined;
+  if (first && typeof first === "object") {
+    return nameWriteError(first);
+  }
+
+  // The write was applied but not acknowledged by enough members in time.
+  if (writeConcernError && typeof writeConcernError === "object") {
+    const { codeName } = writeConcernError as { codeName?: unknown };
+    return typeof codeName === "string" ? codeName : "WriteConcernError";
+  }
+  return undefined;
+}
+
+function nameWriteError(error: object): string {
+  const { code } = error as { code?: unknown };
+  return typeof code === "number"
+    ? (WRITE_ERROR_NAMES.get(code) ?? `WriteError ${code}`)
+    : "WriteError";
 }
