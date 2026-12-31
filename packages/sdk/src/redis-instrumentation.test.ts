@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { Command, Redis } from "ioredis";
 import { describe, expect, it, vi } from "vitest";
 import type { PluginEvent } from "./plugin.js";
@@ -11,15 +12,15 @@ function makeClient(implementation: (command: RedisCommandLike) => unknown): Red
 function makeCommand(name: string): {
   command: RedisCommandLike;
   resolve: (v?: unknown) => void;
-  reject: (e: unknown) => void;
+  reject: (e: Error) => void;
 } {
-  let resolve!: (v?: unknown) => void;
-  let reject!: (e: unknown) => void;
-  const promise = new Promise((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { command: { name, promise }, resolve, reject };
+  const command: RedisCommandLike = { name, resolve: () => {}, reject: () => {} };
+  // Called through the command, as ioredis does.
+  return {
+    command,
+    resolve: (value) => command.resolve?.(value),
+    reject: (error) => command.reject?.(error),
+  };
 }
 
 describe("RedisInstrumentation", () => {
@@ -31,8 +32,6 @@ describe("RedisInstrumentation", () => {
 
     client.sendCommand(command);
     resolve("some-value");
-    await command.promise;
-    await Promise.resolve();
 
     expect(publish).toHaveBeenCalledOnce();
     const event = publish.mock.calls[0]?.[0];
@@ -50,8 +49,6 @@ describe("RedisInstrumentation", () => {
 
     client.sendCommand(command);
     resolve("OK");
-    await command.promise;
-    await Promise.resolve();
 
     const attributes = JSON.stringify(publish.mock.calls[0]?.[0].attributes);
     expect(attributes).not.toContain("s3cr3t-value");
@@ -66,8 +63,6 @@ describe("RedisInstrumentation", () => {
 
     client.sendCommand(command);
     reject(new Error("connection closed"));
-    await command.promise?.catch(() => {});
-    await Promise.resolve();
 
     expect(publish).toHaveBeenCalledOnce();
     expect(publish.mock.calls[0]?.[0].attributes.command).toBe("get");
@@ -81,8 +76,6 @@ describe("RedisInstrumentation", () => {
 
     client.sendCommand(command);
     reject(new Error("WRONGTYPE Operation against a key holding the wrong kind of value"));
-    await command.promise?.catch(() => {});
-    await Promise.resolve();
 
     expect(publish.mock.calls[0]?.[0].attributes.error).toBe(
       "WRONGTYPE Operation against a key holding the wrong kind of value",
@@ -97,8 +90,6 @@ describe("RedisInstrumentation", () => {
 
     client.sendCommand(command);
     resolve("value");
-    await command.promise;
-    await Promise.resolve();
 
     expect(publish.mock.calls[0]?.[0].attributes.error).toBeUndefined();
   });
@@ -125,14 +116,12 @@ describe("RedisInstrumentation", () => {
     const { command, resolve } = makeCommand("ping");
     client.sendCommand(command);
     resolve();
-    await command.promise;
-    await Promise.resolve();
 
     expect(callCount).toBe(1);
     expect(publish).toHaveBeenCalledOnce();
   });
 
-  it("does not throw and does not publish for a command with no promise", () => {
+  it("does not throw and does not publish for a command it cannot watch", () => {
     const client = makeClient(() => undefined);
     const publish = vi.fn<(event: PluginEvent) => void>();
     new RedisInstrumentation(publish).instrument(client);
@@ -162,5 +151,45 @@ describe("RedisInstrumentation", () => {
     expect(() => new RedisInstrumentation(vi.fn()).instrument(redis)).not.toThrow();
 
     redis.disconnect();
+  });
+
+  it("records a command once when ioredis sends it again after connecting", () => {
+    const { command, resolve } = makeCommand("get");
+    const client = makeClient(() => undefined);
+    const publish = vi.fn<(event: PluginEvent) => void>();
+    new RedisInstrumentation(publish).instrument(client);
+
+    client.sendCommand(command);
+    client.sendCommand(command);
+    resolve("value");
+
+    expect(publish).toHaveBeenCalledOnce();
+  });
+
+  it("publishes in the caller's context, not the one the answer arrives in", () => {
+    const context = new AsyncLocalStorage<string>();
+    const { command, resolve } = makeCommand("get");
+    const client = makeClient(() => undefined);
+    const seen: (string | undefined)[] = [];
+    new RedisInstrumentation(() => seen.push(context.getStore())).instrument(client);
+
+    context.run("request", () => client.sendCommand(command));
+    context.run("socket", () => resolve("value"));
+
+    expect(seen).toEqual(["request"]);
+  });
+
+  // Listening to a promise marks its failure as handled, so doing that to a
+  // command would hide from Node the ones the application forgot about.
+  it("leaves a real command's promise alone", async () => {
+    const client = makeClient((command) => (command as Command).promise);
+    new RedisInstrumentation(vi.fn()).instrument(client);
+    const command = new Command("lpush", ["k", "v"]);
+    const then = vi.spyOn(command.promise, "then");
+
+    expect(client.sendCommand(command)).toBe(command.promise);
+    expect(then).not.toHaveBeenCalled();
+    command.reject(new Error("WRONGTYPE"));
+    await expect(command.promise).rejects.toThrow("WRONGTYPE");
   });
 });

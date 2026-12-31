@@ -104,12 +104,26 @@ function observe(
     const attributes = describe(args);
     const settle = attributes && report(attributes);
     const result = (original as AnyFunction).apply(this, args);
-    if (settle && result instanceof Promise) {
-      result.then(
-        () => settle(),
-        (error: unknown) => settle(error),
-      );
-    }
-    return result;
+    return settle && result instanceof Promise ? settleWith(result, settle) : result;
   };
+}
+
+// Reports a promise's outcome and passes it on. The caller has to be given the
+// returned promise, not the original: listening to a promise counts as handling
+// it, so a failure the application forgot to handle would no longer be reported
+// by Node.
+function settleWith(
+  promise: Promise<unknown>,
+  settle: (error?: unknown) => void,
+): Promise<unknown> {
+  return promise.then(
+    (value) => {
+      settle();
+      return value;
+    },
+    (error: unknown) => {
+      settle(error);
+      throw error;
+    },
+  );
 }

@@ -75,6 +75,11 @@ what each version number covers.
 
 ### Fixed
 
+- **A failed `ioredis` command that nobody handled was hidden** once the client
+  was instrumented. Node now reports it as an unhandled rejection again, exactly
+  as it does without Wevna.
+- An `ioredis` command sent before the connection was ready, or sent again after
+  the connection dropped, was recorded twice.
 - **Routes in a mounted Express router were recorded without their mount point.**
   With `app.use("/users", users)`, a request for `/users` was recorded as `/`, so
   different routers' endpoints were mixed together in the endpoint ranking. The

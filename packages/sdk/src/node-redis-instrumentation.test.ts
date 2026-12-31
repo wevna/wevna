@@ -161,6 +161,19 @@ describe.each<[string, CreateClient]>([
     expect(commands()).toEqual(["ping"]);
   });
 
+  it("still lets Node report a failure nobody handled", async () => {
+    // Vitest listens too, and would fail the run.
+    const others = process.listeners("unhandledRejection");
+    process.removeAllListeners("unhandledRejection");
+    const reported = new Promise((resolve) => process.once("unhandledRejection", resolve));
+    void client.lPush("k", "v");
+
+    expect(String(await reported)).toContain("WRONGTYPE");
+    for (const listener of others) {
+      process.on("unhandledRejection", listener);
+    }
+  });
+
   it("does not record twice when instrumented twice", async () => {
     instrumentation.instrument(client);
     await client.get("k");
