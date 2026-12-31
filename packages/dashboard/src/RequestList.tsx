@@ -5,6 +5,7 @@ import { isErrorRequest } from "./session-timeline-layout.ts";
 
 export interface RequestListProps {
   requests: readonly RequestModel[];
+  emptyMessage?: string | undefined;
   selectedRequestId: string | undefined;
   onSelectRequest: (id: string) => void;
 }
@@ -46,9 +47,14 @@ const RequestRow = memo(function RequestRow({ request, selected, onSelect }: Req
 // RequestInspector — see RequestInspector.tsx — which is the one place
 // that renders a request's WaterfallTimeline and event list, so neither
 // gets duplicated between the two components.
-export function RequestList({ requests, selectedRequestId, onSelectRequest }: RequestListProps) {
+export function RequestList({
+  requests,
+  emptyMessage = "No requests yet.",
+  selectedRequestId,
+  onSelectRequest,
+}: RequestListProps) {
   if (requests.length === 0) {
-    return <p className="request-list__empty">No requests yet.</p>;
+    return <p className="request-list__empty">{emptyMessage}</p>;
   }
 
   return (
