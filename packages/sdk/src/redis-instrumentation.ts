@@ -1,5 +1,6 @@
 import { performance } from "node:perf_hooks";
 import { describeInstrumentationError } from "./instrumentation-error.js";
+import { instrumentNodeRedis, nodeRedisTarget, watchPool } from "./node-redis-instrumentation.js";
 import type { PluginEvent } from "./plugin.js";
 
 // Emits PluginEvent, not CapturedEvent — see pg-instrumentation.ts for why.
@@ -14,11 +15,27 @@ export interface RedisCommandLike {
   promise?: Promise<unknown>;
 }
 
+// Method syntax, not a function-typed property, on purpose. With a property the
+// parameter is compared contravariantly, and a real ioredis client is rejected:
+// its sendCommand takes its own Command class, which has many members this
+// structural stand-in does not. A method's parameters are compared bivariantly,
+// so a real `new Redis(url)` type-checks, which is the documented usage.
 export interface RedisSendCommandLike {
-  sendCommand: (command: RedisCommandLike, ...rest: unknown[]) => unknown;
+  sendCommand(command: RedisCommandLike, ...rest: unknown[]): unknown;
 }
 
-// Wevna's ioredis producer. Wraps sendCommand() so every command still
+// Any client instrumentRedis() takes: ioredis, or `redis` (node-redis). The two
+// disagree about sendCommand's parameters, so all that is asked is that it exists.
+export interface RedisClientLike {
+  sendCommand(...args: never[]): unknown;
+}
+
+// Starts timing one operation. Call the result once it settles, with the error
+// if there was one.
+export type RedisReporter = (attributes: Record<string, unknown>) => (error?: unknown) => void;
+
+// Wevna's Redis producer. For ioredis it wraps sendCommand() (for the `redis`
+// package, see node-redis-instrumentation.ts) so every command still
 // behaves exactly as before, but also publishes a redis.command event once
 // it settles (attached to the Command's own .promise, which resolves
 // independently of whatever sendCommand itself returns — so this never
@@ -32,43 +49,60 @@ export interface RedisSendCommandLike {
 // subset of args to keep; the full payload is never captured, per spec.
 export class RedisInstrumentation {
   readonly #publish: PublishPluginEvent;
-  #wrapped = new WeakSet<RedisSendCommandLike>();
+  #wrapped = new WeakSet<object>();
 
   constructor(publish: PublishPluginEvent) {
     this.#publish = publish;
   }
 
-  instrument(client: RedisSendCommandLike): void {
-    if (this.#wrapped.has(client)) {
+  instrument(redisClient: RedisClientLike): void {
+    const nodeRedis = nodeRedisTarget(redisClient);
+    const identity = nodeRedis ?? redisClient;
+    if (this.#wrapped.has(identity)) {
       return;
     }
-    this.#wrapped.add(client);
+    this.#wrapped.add(identity);
+
+    if (nodeRedis) {
+      if (typeof nodeRedis.execute === "function") {
+        watchPool(nodeRedis, (client) => this.instrument(client));
+      } else {
+        instrumentNodeRedis(nodeRedis, this.#report);
+      }
+      return;
+    }
+
+    const client = redisClient as RedisSendCommandLike;
 
     const originalSendCommand = client.sendCommand.bind(client);
-    const publish = this.#publish;
 
     client.sendCommand = (command: RedisCommandLike, ...rest: unknown[]): unknown => {
-      const startedAt = performance.now();
-      const commandName = typeof command?.name === "string" ? command.name : "";
+      const settle = this.#report({
+        command: typeof command?.name === "string" ? command.name : "",
+      });
 
       if (command?.promise && typeof command.promise.then === "function") {
-        const report = (error?: unknown): void => {
-          publish({
-            kind: "redis.command",
-            attributes: {
-              command: commandName,
-              durationMs: performance.now() - startedAt,
-              ...(error !== undefined ? describeInstrumentationError(error) : {}),
-            },
-          });
-        };
         command.promise.then(
-          () => report(),
-          (error: unknown) => report(error),
+          () => settle(),
+          (error: unknown) => settle(error),
         );
       }
 
       return originalSendCommand(command, ...rest);
     };
   }
+
+  readonly #report: RedisReporter = (attributes) => {
+    const startedAt = performance.now();
+    return (error) => {
+      this.#publish({
+        kind: "redis.command",
+        attributes: {
+          ...attributes,
+          durationMs: performance.now() - startedAt,
+          ...(error !== undefined ? describeInstrumentationError(error) : {}),
+        },
+      });
+    };
+  };
 }

@@ -32,6 +32,11 @@ what each version number covers.
 
 ### Added
 
+- **The official `redis` package.** `wevna.instrumentRedis()` now takes a client
+  from `redis` (v4, v5 and v6), or a client pool, as well as one from `ioredis`.
+  Before, it recorded nothing for one. A transaction or pipeline is recorded as one `multi` or
+  `pipeline` operation with its size. `new Redis(url)` from `ioredis` also
+  type-checks now.
 - **`@wevna/plugin-mysql`** (`0.1.0`) — MySQL / MariaDB queries through
   `mysql2/promise`, as `sql.query` events, so N+1 detection and SQL timing
   work unchanged. Parameter values are never read.

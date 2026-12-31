@@ -1,4 +1,4 @@
-import { Command } from "ioredis";
+import { Command, Redis } from "ioredis";
 import { describe, expect, it, vi } from "vitest";
 import type { PluginEvent } from "./plugin.js";
 import type { RedisCommandLike, RedisSendCommandLike } from "./redis-instrumentation.js";
@@ -152,5 +152,15 @@ describe("RedisInstrumentation", () => {
     // rejection warning from the never-awaited promise.
     realCommand.reject(new Error("not sent in this test"));
     realCommand.promise.catch(() => {});
+  });
+
+  it("accepts a real ioredis client, which is how it is documented to be used", () => {
+    // Mostly a compile-time check: tsc fails here if the type stops accepting
+    // ioredis's own sendCommand(command: Command, ...).
+    const redis = new Redis({ lazyConnect: true });
+
+    expect(() => new RedisInstrumentation(vi.fn()).instrument(redis)).not.toThrow();
+
+    redis.disconnect();
   });
 });
